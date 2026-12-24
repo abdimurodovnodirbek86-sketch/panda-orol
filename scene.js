@@ -13,7 +13,10 @@ const lakeDist = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z)
 const onBridge = (x, z) => Math.abs(z - LAKE.z) < 0.9 && Math.abs(x - LAKE.x) < 5.3
 const ground = (x, z) => {
   const hills = (Math.sin(x * 0.55) * Math.cos(z * 0.45) + Math.sin((x + z) * 1.3) * 0.2) * 0.7
-  const h = hills * smooth(Math.hypot(x, z), 5, 13)
+  const r = Math.hypot(x, z)
+  let h = hills * smooth(r, 5, 11)
+  h = THREE.MathUtils.lerp(h, 0.1, smooth(r, 12, 15.5))
+  h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 16, 23))
   return THREE.MathUtils.lerp(-0.9, h, smooth(lakeDist(x, z), LAKE.r - 1, LAKE.r + 1))
 }
 const bridgeY = (x) => 0.15 + Math.cos(((x - LAKE.x) / 5.3) * Math.PI / 2) * 1.1
@@ -48,7 +51,7 @@ export function createWorld(host) {
     fragmentShader: `uniform vec3 top,mid,low; varying vec3 p; void main(){ float h=normalize(p).y;
       vec3 c=mix(low,mid,smoothstep(0.,.18,h)); c=mix(c,top,smoothstep(.15,.6,h)); gl_FragColor=vec4(c,1.); }`,
   }))
-  scene.fog = new THREE.FogExp2(0xe89aa0, 0.011)
+  scene.fog = new THREE.FogExp2(0xe89aa0, 0.008)
 
   const hemi = new THREE.HemisphereLight(0xffd9ec, 0x4b5a3a, 1.2)
   const sun = new THREE.DirectionalLight(0xffb066, 3)
@@ -57,20 +60,39 @@ export function createWorld(host) {
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 70 })
   scene.add(hemi, sun)
 
-  // yer relyefi
-  const land = new THREE.RingGeometry(0.01, 17, 96, 48).rotateX(-Math.PI / 2)
+  // yer, sohil va cheksiz dengiz
+  const land = new THREE.RingGeometry(0.01, 25, 128, 64).rotateX(-Math.PI / 2)
   const pos = land.attributes.position, cols = [], c = new THREE.Color()
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i)
+    const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z)
     pos.setY(i, ground(x, z))
-    const path = Math.abs(x - Math.sin(z * 0.45)) < 0.9 && z > -6
-    c.set(path ? 0xc9a57b : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.05, 0.05))
+    c.set(r > 15.5 + Math.sin(x + z) * 0.5 ? 0xe8cf98 : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.04, 0.04))
     cols.push(c.r, c.g, c.b)
   }
   land.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
   land.computeVertexNormals()
   add(land, std(0xffffff, { vertexColors: true, roughness: 1 })).castShadow = false
-  add(new THREE.CylinderGeometry(17, 3, 14, 24, 1, true), std(0x6d5060, { flatShading: true }), 0, -7, 0)
+  const sea = new THREE.ShaderMaterial({
+    transparent: true, uniforms: { t: time, low: skyU.low, mid: skyU.mid },
+    vertexShader: 'varying vec3 w; void main(){ vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }',
+    fragmentShader: `uniform float t; uniform vec3 low,mid; varying vec3 w; void main(){
+      float d=length(w.xz), a=atan(w.z,w.x);
+      float wave=sin(w.x*.9+t+sin(w.z*.5))*sin(w.z*1.1-t*.8);
+      vec3 v=normalize(cameraPosition-w); float f=pow(1.-max(v.y,0.),4.);
+      vec3 c=mix(vec3(.01,.3,.36),vec3(.08,.55,.55),smoothstep(30.,18.,d));
+      c=mix(c,mid,f*.6)+vec3(1.,.85,.6)*smoothstep(.8,1.,wave)*.25;
+      float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(22.5,19.8,d);
+      foam=max(foam,smoothstep(20.2+sin(a*9.+t)*.3,19.4,d));
+      c=mix(c,vec3(.9,.95,.95),foam);
+      c=mix(c,low,smoothstep(70.,260.,d));
+      gl_FragColor=vec4(c,.93); }`,
+  })
+  add(new THREE.CircleGeometry(295, 96).rotateX(-Math.PI / 2), sea, 0, -1.2, 0).castShadow = false
+  for (let i = 0; i < 46; i++) {
+    const a = rnd(0, 6.3), r = rnd(17.8, 20.5)
+    const m = add(new THREE.DodecahedronGeometry(rnd(0.3, 1.1), 0), std(0x8d8288, { flatShading: true }), Math.cos(a) * r, -0.9, Math.sin(a) * r)
+    m.scale.y = 0.65; m.rotation.set(rnd(0, 3), rnd(0, 3), 0)
+  }
 
   // maysa, gul, tosh (InstancedMesh)
   const sway = (mat) => {
@@ -86,8 +108,8 @@ export function createWorld(host) {
     const m = new THREE.InstancedMesh(geo, mat, n)
     for (let i = 0; i < n; i++) {
       let x, z
-      do { x = rnd(-16, 16); z = rnd(-16, 16) }
-      while (Math.hypot(x, z) > 16 || lakeDist(x, z) < LAKE.r + 0.4 || Math.abs(x - Math.sin(z * 0.45)) < 1)
+      do { x = rnd(-15, 15); z = rnd(-15, 15) }
+      while (Math.hypot(x, z) > 15 || lakeDist(x, z) < LAKE.r + 0.4 || Math.abs(x - Math.sin(z * 0.45)) < 1)
       dummy.position.set(x, ground(x, z) + lift, z)
       dummy.rotation.y = rnd(0, 6.3); dummy.scale.setScalar(rnd(0.6, 1.4)); dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, c.set(colors[i % colors.length]))
@@ -126,19 +148,59 @@ export function createWorld(host) {
     if (i % 2) add(new THREE.ConeGeometry(0.2, 0.25, 8, 1, true).rotateX(Math.PI), std(0xff9ac1, { side: 2, emissive: 0x552233 }), x, 0.02, z)
   }
 
-  // pagoda: qayrilgan tomlar
-  const tile = std(0x1f5c58, { roughness: 0.4, metalness: 0.3, side: 2, flatShading: true })
+  // pagoda: burchagi qayrilgan cherepitsa tomlar
+  const tc = document.createElement('canvas'); tc.width = tc.height = 32
+  const tg = tc.getContext('2d')
+  tg.fillStyle = '#2b7a6e'; tg.fillRect(0, 0, 32, 32)
+  tg.fillStyle = '#123c3a'; tg.fillRect(0, 0, 9, 32); tg.fillRect(0, 28, 32, 4)
+  const tiles = new THREE.CanvasTexture(tc)
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(56, 6); tiles.colorSpace = THREE.SRGBColorSpace
+  const tile = std(0xffffff, { map: tiles, side: 2, roughness: 0.4, metalness: 0.2 })
+  const edge = (u) => { const a = u * Math.PI * 2 + Math.PI / 4, x = Math.cos(a), z = Math.sin(a), m = Math.max(Math.abs(x), Math.abs(z)); return [x / m, z / m] }
+  const roofPoint = (u, t, w) => {
+    const [x, z] = edge(u), k = Math.pow(Math.abs(x * z), 5)
+    const r = w * t * (1 + k * t * t * 0.18)
+    return new V(x * r, 1.4 * Math.pow(1 - t, 1.7) + k * Math.pow(t, 4) * w * 0.32, z * r)
+  }
   for (let i = 0; i < 3; i++) {
-    const w = 4.6 - i * 1.1, y = i * 2.2, side = w * 0.95
-    add(box(side, 1.5, side), std(0x7c2a22), 0, y + 0.75, -9)
-    const pts = [[0, 1.3], [0.25, 0.9], [0.55, 0.4], [0.85, 0.1], [1, 0.4]].map(([a, b]) => new THREE.Vector2(a * w, b))
-    add(new THREE.LatheGeometry(pts, 4, Math.PI / 4), tile, 0, y + 1.35, -9)
-    ;[-1, 1].forEach((s) => {
-      add(cyl(0.12, 0.14, 1.5), red, s * side / 2, y + 0.75, -9 + side / 2)
-      add(box(side * 0.18, 0.7, 0.06), glow(0xffb84d, 1.8), s * side * 0.22, y + 0.7, -9 + side / 2 + 0.03)
+    const hw = 3.4 - i * 0.8, y = i * 2.3, side = hw * 1.35
+    add(box(side, 1.6, side), std(0x8a2b22), 0, y + 0.8, -9)
+    const g = new THREE.PlaneGeometry(1, 1, 64, 10), p = g.attributes.position, uv = g.attributes.uv
+    for (let k = 0; k < p.count; k++) {
+      const q = roofPoint(uv.getX(k), 1 - uv.getY(k) * 0.94, hw)
+      p.setXYZ(k, q.x, q.y, q.z)
+    }
+    g.computeVertexNormals()
+    add(g, tile, 0, y + 1.45, -9)
+    for (let k = 0; k < 4; k++) {
+      const ridge = [0.08, 0.35, 0.65, 0.85, 1].map((t) => roofPoint(k / 4, t, hw))
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ridge), 16, 0.08, 6), gold, 0, y + 1.5, -9)
+    }
+    ;[-1, 1].forEach((d) => {
+      add(cyl(0.12, 0.14, 1.6), red, d * side / 2, y + 0.8, -9 + side / 2)
+      add(box(side * 0.2, 0.75, 0.06), glow(0xffb84d, 1.8), d * side * 0.22, y + 0.75, -9 + side / 2 + 0.03)
     })
   }
-  add(cyl(0.05, 0.25, 1.4), gold, 0, 8, -9)
+  add(cyl(0.04, 0.25, 1.6), gold, 0, 7.4, -9)
+
+  // tosh yo'lak, bambuk, butalar
+  for (let z = 14; z > -6; z -= 1.05) {
+    const x = Math.sin(z * 0.45) + rnd(-0.15, 0.15)
+    const m = add(cyl(rnd(0.45, 0.65), 0.6, 0.12, 7), std(0xb9b0a8, { flatShading: true }), x, ground(x, z) + 0.04, z)
+    m.rotation.y = rnd(0, 6); m.scale.z = rnd(0.65, 0.9)
+  }
+  const cane = std(0x6da843, { roughness: 0.5 }), blade = std(0x86c455, { side: 2 })
+  for (let i = 0; i < 55; i++) {
+    const a = rnd(3.25, 4.1), r = rnd(10, 15), h = rnd(3.5, 6.5), x = Math.cos(a) * r, z = Math.sin(a) * r, y = ground(x, z)
+    add(cyl(0.08, 0.11, h, 6), cane, x, y + h / 2, z)
+    for (let k = 0; k < 4; k++) {
+      const l = add(new THREE.CircleGeometry(0.45, 5), blade, x + rnd(-0.4, 0.4), y + h - k * 0.45, z + rnd(-0.4, 0.4))
+      l.scale.y = 0.22; l.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-0.6, 0.6)); l.castShadow = false
+    }
+  }
+  const leafy = std(0xffffff, { flatShading: true })
+  scatter(new THREE.IcosahedronGeometry(0.45, 1), leafy, 70, [0x3f7f3a, 0x55953f], 0.2)
+  scatter(new THREE.IcosahedronGeometry(0.14, 0).translate(0, 0.45, 0), leafy, 140, [0xff8fb8, 0xfff1a8], 0.2)
 
   // sakura: egri shoxlar va minglab barglar
   const bark = std(0x4a2c28, { roughness: 1 }), tips = []
@@ -164,17 +226,34 @@ export function createWorld(host) {
   falling.frustumCulled = false; scene.add(falling)
   const drops = Array.from({ length: 220 }, (_, i) => ({ x: i % 2 ? rnd(3, 13) : rnd(-15, 15), y: rnd(0, 9), z: i % 2 ? rnd(-9, 0) : rnd(-15, 15) }))
 
-  // tog' qoyalari va bulutlar
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * 6.3, r = rnd(55, 85), h = rnd(25, 48), x = Math.cos(a) * r, z = Math.sin(a) * r
-    const g = cyl(rnd(2, 3.5), rnd(3, 5), h, 9), p = g.attributes.position
+  // qoyali cho'qqilar, daraxtlar, qushlar
+  const rock = std(0xffffff, { vertexColors: true, flatShading: true, roughness: 1 })
+  const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.6, 6), std(0x2f6247, { flatShading: true }), 280)
+  let n = 0
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * 6.3 + rnd(-0.1, 0.1), r = rnd(55, 95), h = rnd(20, 46), x = Math.cos(a) * r, z = Math.sin(a) * r
+    const w = rnd(3.5, 6), g = new THREE.CylinderGeometry(w * 0.55, w, h, 14, 18).toNonIndexed(), p = g.attributes.position, col = []
     for (let k = 0; k < p.count; k++) {
-      const n = 1 + Math.sin(p.getY(k) * 1.7 + Math.atan2(p.getZ(k), p.getX(k)) * 3) * 0.16
-      p.setX(k, p.getX(k) * n); p.setZ(k, p.getZ(k) * n)
+      const px = p.getX(k), py = p.getY(k), pz = p.getZ(k), an = Math.atan2(pz, px)
+      const q = 1 + Math.sin(an * 3 + py * 0.35 + i) * 0.22 + Math.sin(an * 7 - py * 1.3) * 0.12 + Math.sin(py * 2.3 + i) * 0.07
+      p.setXYZ(k, px * q, py + Math.sin(an * 5 + i) * 0.8, pz * q)
+      c.set(py > h * 0.36 ? 0x4f7a4c : 0x857787).offsetHSL(0, 0, Math.sin(py * 1.7 + an * 2) * 0.06)
+      col.push(c.r, c.g, c.b)
     }
-    add(g, std(0x776a85, { flatShading: true }), x, h / 2 - 26, z).castShadow = false
-    add(ball(3.6, 7), std(0x3f6b4a, { flatShading: true }), x, h - 26, z).scale.y = 0.6
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals()
+    add(g, rock, x, h / 2 - 4, z).castShadow = false
+    for (let k = 0; k < 14; k++) {
+      dummy.position.set(x + rnd(-w, w) * 0.5, h - 3.5 + rnd(-1, 1), z + rnd(-w, w) * 0.5)
+      dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(rnd(0.6, 1.4)); dummy.updateMatrix(); pines.setMatrixAt(n++, dummy.matrix)
+    }
   }
+  scene.add(pines)
+  const wingGeo = new THREE.BufferGeometry().setFromPoints([new V(0, 0, 0.3), new V(1.2, 0, -0.2), new V(0, 0, -0.1)])
+  const birds = Array.from({ length: 9 }, (_, i) => {
+    const g = new THREE.Group(); scene.add(g)
+    const wings = [1, -1].map((d) => { const m = new THREE.Mesh(wingGeo, new THREE.MeshBasicMaterial({ color: 0x2a2038, side: 2 })); m.scale.x = d; g.add(m); return m })
+    return { g, wings, r: 32 + i * 1.8, o: i * 0.16, y: 16 + (i % 3) * 1.5 }
+  })
   const cv = document.createElement('canvas'); cv.width = cv.height = 64
   const g2 = cv.getContext('2d'), rg = g2.createRadialGradient(32, 32, 2, 32, 32, 32)
   rg.addColorStop(0, '#fff'); rg.addColorStop(1, 'rgba(255,255,255,0)')
@@ -182,7 +261,7 @@ export function createWorld(host) {
   const cloudMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: 0xffd5dc, opacity: 0.5, depthWrite: false })
   const clouds = Array.from({ length: 70 }, () => {
     const s = new THREE.Sprite(cloudMat), a = rnd(0, 6.3), r = rnd(30, 70)
-    s.position.set(Math.cos(a) * r, rnd(-12, -3), Math.sin(a) * r); s.scale.set(rnd(12, 26), rnd(4, 8), 1)
+    s.position.set(Math.cos(a) * r * 1.3, rnd(1, 14), Math.sin(a) * r * 1.3); s.scale.set(rnd(12, 26), rnd(4, 8), 1)
     scene.add(s); return s
   })
 
@@ -208,27 +287,63 @@ export function createWorld(host) {
     new THREE.PointsMaterial({ color: new THREE.Color(0xffd36b).multiplyScalar(3), size: 0.09 }))
   scene.add(flies)
 
-  // pingvin
-  const hero = new THREE.Group(), body = new THREE.Group()
-  hero.add(body); scene.add(hero); hero.position.set(0, 0, 4)
-  const navy = std(0x1d2846, { roughness: 0.45 }), white = std(0xfff6ec), orange = std(0xff9d2e, { roughness: 0.5 })
-  add(ball(0.65), navy, 0, 0.85, 0, body).scale.y = 1.2
-  add(ball(0.55), white, 0, 0.72, 0.17, body).scale.y = 1.15
-  add(ball(0.52), navy, 0, 1.55, 0.02, body)
-  const eyes = [-0.2, 0.2].map((x) => {
-    add(ball(0.19), white, x * 0.85, 1.6, 0.37, body)
-    const e = add(ball(0.095, 12), std(0x07070c, { roughness: 0.1 }), x * 0.9, 1.61, 0.54, body)
-    add(ball(0.028, 8), glow(0xffffff), 0.03, 0.035, 0.085, e)
-    return e
-  })
-  add(new THREE.ConeGeometry(0.14, 0.3, 16), orange, 0, 1.43, 0.6, body).rotation.x = Math.PI / 2
-  add(new THREE.TorusGeometry(0.46, 0.11, 12, 32), red, 0, 1.18, 0.02, body).rotation.x = Math.PI / 2
-  const feet = [-0.27, 0.27].map((x) => {
-    const f = add(ball(0.2), orange, x, 0.1, 0.18, hero); f.scale.set(1, 0.5, 1.5); return f
-  })
-  const wings = [-1, 1].map((s) => {
-    const w = add(ball(0.26), navy, s * 0.67, 0.9, 0, body); w.scale.set(0.35, 1.7, 0.9); return w
-  })
+  // o'zimizning panda juftligi
+  const black = std(0x1c1a22, { roughness: 0.9 }), fur = std(0xfff8ee, { roughness: 0.95 })
+  const panda = (girl) => {
+    const root = new THREE.Group(), body = new THREE.Group(); root.add(body); scene.add(root)
+    const cloth = std(girl ? 0xff6fa5 : 0x1fa6a0)
+    const oval = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, parent = body) => { const m = add(ball(r, 20), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m }
+    oval(0.68, fur, 0, 0.95, 0, 1.05, 1, 0.92)
+    oval(0.69, black, 0, 1.2, -0.03, 1.06, 0.42, 0.93)
+    oval(0.56, fur, 0, 1.91, 0.04, 1.1, 0.95, 1)
+    add(new THREE.TorusGeometry(0.43, 0.09, 10, 28), cloth, 0, 1.49, 0.03, body).rotation.x = Math.PI / 2
+    const eyes = [-1, 1].map((d) => {
+      oval(0.2, black, d * 0.43, 2.37, 0)
+      oval(0.17, black, d * 0.23, 1.96, 0.49, 0.85, 1.2, 0.5).rotation.z = d * 0.6
+      const e = oval(0.07, std(0x3a2014, { roughness: 0.1 }), d * 0.22, 1.99, 0.59)
+      oval(0.022, glow(0xffffff), 0.02, 0.025, 0.06, 1, 1, 1, e)
+      return e
+    })
+    oval(0.2, fur, 0, 1.76, 0.5, 1.2, 0.85, 0.8)
+    oval(0.07, black, 0, 1.83, 0.67, 1.3, 0.9, 1)
+    add(new THREE.TorusGeometry(0.09, 0.015, 6, 16, Math.PI), black, 0, 1.73, 0.66, body).rotation.z = Math.PI
+    if (girl) { for (let i = 0; i < 5; i++) oval(0.07, cloth, 0.45 + Math.cos(i * 1.26) * 0.09, 2.45 + Math.sin(i * 1.26) * 0.09, 0.2); oval(0.05, gold, 0.45, 2.45, 0.24) }
+    else add(new THREE.ConeGeometry(0.55, 0.22, 24), std(0xd9b36a), 0, 1.35, -0.68, body).rotation.x = -1.35
+    const limb = (x, y, len, r, parent) => {
+      const g = new THREE.Group(); g.position.set(x, y, 0); parent.add(g)
+      add(new THREE.CapsuleGeometry(r, len, 6, 12), black, 0, -len / 2, 0, g); return g
+    }
+    const arms = [-1, 1].map((d) => limb(d * 0.64, 1.34, 0.5, 0.18, body))
+    const legs = [-1, 1].map((d) => limb(d * 0.32, 0.55, 0.3, 0.22, body))
+    const pose = (t, moving, act, k) => {
+      body.position.y = moving ? Math.abs(Math.sin(t * 8)) * 0.1 : 0
+      body.rotation.set(0, 0, moving ? Math.sin(t * 8) * 0.15 : 0)
+      body.scale.y = 1 + Math.sin(t * 2.2) * 0.012
+      arms.forEach((a, i) => a.rotation.set(moving ? Math.sin(t * 8 + i * Math.PI) * 0.6 : 0, 0, (i ? 1 : -1) * 0.35))
+      legs.forEach((l, i) => l.rotation.set(moving ? Math.sin(t * 8 + i * Math.PI) * -0.7 : 0, 0, 0))
+      eyes.forEach((e) => (e.scale.y = t % 3.7 < 0.12 ? 0.1 : 1))
+      if (act === 'jump' && k < 1.1) {
+        const q = Math.sin((k / 1.1) * Math.PI)
+        body.position.y = q * 2; body.rotation.x = -q * 0.6; legs[1].rotation.x = -q * 2; legs[0].rotation.x = q * 0.7
+        arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (0.35 + q * 1.3)))
+      }
+      if (act === 'bow') {
+        const q = Math.sin(Math.min(k / 1.8, 1) * Math.PI)
+        body.rotation.x = q * 0.65; arms.forEach((a, i) => a.rotation.set(-q * 1.4, 0, (i ? -1 : 1) * q * 0.6))
+      }
+      if (act === 'meditate') {
+        body.position.y = 0.5 + Math.sin(t * 2) * 0.12
+        legs.forEach((l, i) => l.rotation.set(-1.45, (i ? 1 : -1) * 0.8, 0)); arms.forEach((a, i) => a.rotation.set(-0.9, 0, (i ? -1 : 1) * 0.3))
+      }
+      if (act === 'dance') {
+        body.position.y = Math.abs(Math.sin(t * 6)) * 0.6; body.rotation.y = Math.sin(t * 3) * 0.6
+        arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (2.4 + Math.sin(t * 10) * 0.3)))
+      }
+    }
+    return { root, pose }
+  }
+  const me = panda(false), love = panda(true), hero = me.root
+  hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
   const controls = new OrbitControls(camera, renderer.domElement)
   Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 22, maxPolarAngle: 1.45 })
@@ -283,27 +398,28 @@ export function createWorld(host) {
       const nx = p.x + d.x * 4.5 * dt, nz = p.z + d.z * 4.5 * dt
       const wet = lakeDist(nx, nz) < LAKE.r && !onBridge(nx, nz)
       const temple = Math.abs(nx) < 2.8 && Math.abs(nz + 9) < 2.8
-      if (!wet && !temple && Math.hypot(nx, nz) < 16) { p.x = nx; p.z = nz }
+      if (!wet && !temple && Math.hypot(nx, nz) < 17) { p.x = nx; p.z = nz }
       hero.rotation.y = Math.atan2(d.x, d.z)
       if ((dust -= dt) < 0) { dust = 0.12; puff(p.x - d.x * 0.5, p.y + 0.15, p.z - d.z * 0.5, dustMat, 0.07, 0.7, 0.5) }
     }
     p.y = onBridge(p.x, p.z) ? bridgeY(p.x) + 0.06 : ground(p.x, p.z)
     delta.subVectors(p, before); camera.position.add(delta); controls.target.add(delta); controls.update()
 
-    body.position.y = 0; body.rotation.set(0, 0, moving ? Math.sin(t * 11) * 0.16 : 0)
-    body.scale.y = 1 + Math.sin(t * 2.5) * 0.012
-    feet.forEach((f, i) => (f.position.y = 0.1 + (moving ? Math.max(0, Math.sin(t * 11 + i * Math.PI)) * 0.2 : 0)))
-    eyes.forEach((e) => (e.scale.y = t % 3.5 < 0.12 ? 0.1 : 1))
-    const flap = moving ? 0.3 + Math.sin(t * 11) * 0.3 : 0.22
-    wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * flap))
-    const k = t - start
-    if (action === 'jump') { const q = Math.min(k, 1); body.position.y = Math.sin(q * Math.PI) * 2; body.rotation.y = q * Math.PI * 2 }
-    if (action === 'bow') body.rotation.x = Math.sin(Math.min(k / 1.6, 1) * Math.PI) * 0.75
-    if (action === 'meditate') body.position.y = 0.8 + Math.sin(t * 2) * 0.15
-    if (action === 'dance') {
-      body.rotation.y = t * 4; body.position.y = Math.abs(Math.sin(t * 6)) * 0.4
-      wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * (1.5 + Math.sin(t * 8) * 0.6)))
-    }
+    me.pose(t, moving, action, t - start)
+    const q = love.root.position, side = new V(1.7, 0, -0.3).applyAxisAngle(up, hero.rotation.y).add(p)
+    const far = Math.hypot(side.x - q.x, side.z - q.z) > 0.15
+    if (far) {
+      love.root.rotation.y = Math.atan2(side.x - q.x, side.z - q.z)
+      q.x += (side.x - q.x) * dt * 3; q.z += (side.z - q.z) * dt * 3
+    } else love.root.rotation.y = hero.rotation.y
+    q.y = onBridge(q.x, q.z) ? bridgeY(q.x) + 0.06 : ground(q.x, q.z)
+    love.pose(t + 0.3, far, far ? null : action, t - start)
+    birds.forEach((b) => {
+      const a = t * 0.08 + b.o
+      b.g.position.set(Math.cos(a) * b.r, b.y + Math.sin(t + b.o * 9), Math.sin(a) * b.r)
+      b.g.rotation.y = -a
+      b.wings.forEach((w, i) => (w.rotation.z = (i ? -1 : 1) * Math.sin(t * 6 + b.o * 9) * 0.5))
+    })
     drops.forEach((q, i) => {
       q.y -= dt * 0.7; if (q.y < 0) q.y = 9
       dummy.position.set(q.x + Math.sin(t + i), q.y, q.z); dummy.rotation.set(t + i, t * 0.7, 0)
