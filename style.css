@@ -1,3 +1,4 @@
 @import "tailwindcss";
-html,body,#root{height:100%;margin:0;overflow:hidden;background:#f6a9b8}
-body{touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}
+html,body,#root{height:100%;margin:0;overflow:hidden;background:#3b2a5e}
+body{touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}
+.glass{background:rgba(35,20,55,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,214,130,.75);color:#fff3d6}
