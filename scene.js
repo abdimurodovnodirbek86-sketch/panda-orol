@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
-import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y } from './world.js'
+import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -16,10 +16,10 @@ const ground = (x, z) => {
   const hills = (Math.sin(x * 0.55) * Math.cos(z * 0.45) + Math.sin((x + z) * 1.3) * 0.2) * 0.7
   const r = Math.hypot(x, z)
   let h = hills * smooth(r, 5, 11)
-  h = THREE.MathUtils.lerp(h, 0.1, smooth(r, 25, 28))
+  h = THREE.MathUtils.lerp(h, 0.1, smooth(r, 118, 124))
   for (const [a, b] of [ONSEN, TEA]) h *= smooth(Math.hypot(x - a, z - b), 4, 7)
-  h += 3 * (1 - smooth(Math.hypot(x - 15, z + 13), 3.5, 9))
-  h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 29, 36))
+  h += 14 * (1 - smooth(Math.hypot(x - 70, z + 60), 8, 30))
+  h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 126, 136))
   return THREE.MathUtils.lerp(-0.9, h, smooth(lakeDist(x, z), LAKE.r - 1, LAKE.r + 1))
 }
 const bridgeY = (x) => 0.15 + Math.cos(((x - LAKE.x) / 5.3) * Math.PI / 2) * 1.1
@@ -54,7 +54,7 @@ export function createWorld(host) {
     fragmentShader: `uniform vec3 top,mid,low; varying vec3 p; void main(){ float h=normalize(p).y;
       vec3 c=mix(low,mid,smoothstep(0.,.18,h)); c=mix(c,top,smoothstep(.15,.6,h)); gl_FragColor=vec4(c,1.); }`,
   }))
-  scene.fog = new THREE.FogExp2(0xe89aa0, 0.008)
+  scene.fog = new THREE.FogExp2(0xe89aa0, 0.007)
 
   const hemi = new THREE.HemisphereLight(0xffd9ec, 0x4b5a3a, 1.2)
   const sun = new THREE.DirectionalLight(0xffb066, 3)
@@ -64,12 +64,12 @@ export function createWorld(host) {
   scene.add(hemi, sun)
 
   // yer, sohil va cheksiz dengiz
-  const land = new THREE.RingGeometry(0.01, 38, 160, 90).rotateX(-Math.PI / 2)
+  const land = new THREE.RingGeometry(0.01, 145, 220, 130).rotateX(-Math.PI / 2)
   const pos = land.attributes.position, cols = [], c = new THREE.Color()
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z)
     pos.setY(i, ground(x, z))
-    c.set(r > 28.5 + Math.sin(x + z) * 0.5 ? 0xe8cf98 : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.04, 0.04))
+    c.set(r > 122 + Math.sin(x + z) * 0.5 ? 0xe8cf98 : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.04, 0.04))
     cols.push(c.r, c.g, c.b)
   }
   land.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
@@ -82,17 +82,17 @@ export function createWorld(host) {
       float d=length(w.xz), a=atan(w.z,w.x);
       float wave=sin(w.x*.9+t+sin(w.z*.5))*sin(w.z*1.1-t*.8);
       vec3 v=normalize(cameraPosition-w); float f=pow(1.-max(v.y,0.),4.);
-      vec3 c=mix(vec3(.01,.3,.36),vec3(.08,.55,.55),smoothstep(46.,30.,d));
+      vec3 c=mix(vec3(.01,.3,.36),vec3(.08,.55,.55),smoothstep(145.,129.,d));
       c=mix(c,mid,f*.6)+vec3(1.,.85,.6)*smoothstep(.8,1.,wave)*.25;
-      float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(35.5,32.8,d);
-      foam=max(foam,smoothstep(33.2+sin(a*9.+t)*.3,32.4,d));
+      float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(134.,131.2,d);
+      foam=max(foam,smoothstep(131.6+sin(a*9.+t)*.3,130.8,d));
       c=mix(c,vec3(.9,.95,.95),foam);
       c=mix(c,low,smoothstep(70.,260.,d));
       gl_FragColor=vec4(c,.93); }`,
   })
   add(new THREE.CircleGeometry(295, 96).rotateX(-Math.PI / 2), sea, 0, -1.2, 0).castShadow = false
-  for (let i = 0; i < 46; i++) {
-    const a = rnd(0, 6.3), r = rnd(30.5, 33.5)
+  for (let i = 0; i < 130; i++) {
+    const a = rnd(0, 6.3), r = rnd(129, 133)
     const m = add(new THREE.DodecahedronGeometry(rnd(0.3, 1.1), 0), std(0x8d8288, { flatShading: true }), Math.cos(a) * r, -0.9, Math.sin(a) * r)
     m.scale.y = 0.65; m.rotation.set(rnd(0, 3), rnd(0, 3), 0)
   }
@@ -107,17 +107,21 @@ export function createWorld(host) {
     return mat
   }
   const dummy = new THREE.Object3D()
+  const patches = [], S = 56
   const scatter = (geo, mat, n, colors, lift) => {
     const m = new THREE.InstancedMesh(geo, mat, n)
-    for (let i = 0; i < n; i++) {
-      let x, z
-      do { x = rnd(-27, 27); z = rnd(-27, 27) }
-      while (Math.hypot(x, z) > 27 || Math.hypot(x - ONSEN[0], z - ONSEN[1]) < 4 || Math.hypot(x - TEA[0], z - TEA[1]) < 4 || lakeDist(x, z) < LAKE.r + 0.4 || Math.abs(x - Math.sin(z * 0.45)) < 1)
-      dummy.position.set(x, ground(x, z) + lift, z)
-      dummy.rotation.y = rnd(0, 6.3); dummy.scale.setScalar(rnd(0.6, 1.4)); dummy.updateMatrix()
-      m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, c.set(colors[i % colors.length]))
-    }
-    m.receiveShadow = true; scene.add(m)
+    const base = Array.from({ length: n }, () => [rnd(0, S), rnd(0, S), rnd(0, 6.3), rnd(0.6, 1.4)])
+    for (let i = 0; i < n; i++) m.setColorAt(i, c.set(colors[i % colors.length]))
+    m.receiveShadow = true; m.frustumCulled = false; scene.add(m)
+    patches.push((cx, cz) => {
+      base.forEach(([bx, bz, a, k], i) => {
+        const x = bx + Math.round((cx - bx) / S) * S, z = bz + Math.round((cz - bz) / S) * S
+        const hide = Math.hypot(x, z) > 120 || lakeDist(x, z) < LAKE.r + 0.4 || [ONSEN, TEA, ...HOUSES.map((h) => [h[1], h[2]])].some(([a, b]) => Math.hypot(x - a, z - b) < 4)
+        dummy.position.set(x, ground(x, z) + lift, z); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(hide ? 0 : k); dummy.updateMatrix()
+        m.setMatrixAt(i, dummy.matrix)
+      })
+      m.instanceMatrix.needsUpdate = true
+    })
   }
   scatter(new THREE.ConeGeometry(0.05, 0.45, 3).translate(0, 0.22, 0), sway(std(0xffffff)), 10000, [0x6fae3f, 0x8cc44a, 0x4f8f38], 0)
   scatter(new THREE.IcosahedronGeometry(0.08, 0), std(0xffffff, { emissive: 0x332222 }), 1200, [0xff7fa8, 0xffe066, 0xffffff, 0xb48cff], 0.25)
@@ -216,7 +220,7 @@ export function createWorld(host) {
       branch(to, dir.clone().add(new V(rnd(-0.9, 0.9), rnd(-0.2, 0.7), rnd(-0.9, 0.9))).normalize(), len * 0.74, r * 0.62, depth - 1)
   }
   branch(new V(8, ground(8, -5) - 0.2, -5), new V(-0.1, 1, 0.05).normalize(), 3, 0.65, 3)
-  branch(new V(15, ground(15, -13) - 0.2, -13), new V(0.05, 1, 0).normalize(), 3.6, 0.85, 3)
+  branch(new V(HILL[0], ground(...HILL) - 0.3, HILL[1]), new V(0.05, 1, 0).normalize(), 6, 1.4, 3)
   const petalGeo = new THREE.CircleGeometry(0.13, 5)
   const petalMat = std(0xffffff, { side: 2, emissive: 0x662538 })
   const leaves = new THREE.InstancedMesh(petalGeo, petalMat, 6500)
@@ -231,12 +235,12 @@ export function createWorld(host) {
   const drops = Array.from({ length: 220 }, (_, i) => ({ x: i % 2 ? rnd(3, 13) : rnd(-15, 15), y: rnd(0, 9), z: i % 2 ? rnd(-9, 0) : rnd(-15, 15) }))
 
   // qoyali cho'qqilar, daraxtlar, qushlar
-  const rock = std(0xffffff, { vertexColors: true, flatShading: true, roughness: 1 })
+  const rock = std(0xffffff, { vertexColors: true, flatShading: true, roughness: 1, fog: false })
   const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.6, 6), std(0x2f6247, { flatShading: true }), 280)
   let n = 0
   for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * 6.3 + rnd(-0.1, 0.1), r = rnd(55, 95), h = rnd(20, 46), x = Math.cos(a) * r, z = Math.sin(a) * r
-    const w = rnd(3.5, 6), g = new THREE.CylinderGeometry(w * 0.55, w, h, 14, 18).toNonIndexed(), p = g.attributes.position, col = []
+    const a = (i / 20) * 6.3 + rnd(-0.1, 0.1), r = rnd(175, 235), h = rnd(45, 90), x = Math.cos(a) * r, z = Math.sin(a) * r
+    const w = rnd(8, 14), g = new THREE.CylinderGeometry(w * 0.55, w, h, 14, 18).toNonIndexed(), p = g.attributes.position, col = []
     for (let k = 0; k < p.count; k++) {
       const px = p.getX(k), py = p.getY(k), pz = p.getZ(k), an = Math.atan2(pz, px)
       const q = 1 + Math.sin(an * 3 + py * 0.35 + i) * 0.22 + Math.sin(an * 7 - py * 1.3) * 0.12 + Math.sin(py * 2.3 + i) * 0.07
@@ -265,7 +269,7 @@ export function createWorld(host) {
   const cloudMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: 0xffd5dc, opacity: 0.5, depthWrite: false })
   const clouds = Array.from({ length: 70 }, () => {
     const s = new THREE.Sprite(cloudMat), a = rnd(0, 6.3), r = rnd(30, 70)
-    s.position.set(Math.cos(a) * r * 1.3, rnd(1, 14), Math.sin(a) * r * 1.3); s.scale.set(rnd(12, 26), rnd(4, 8), 1)
+    s.position.set(Math.cos(a) * r * 3, rnd(10, 35), Math.sin(a) * r * 3); s.scale.set(rnd(12, 26), rnd(4, 8), 1)
     scene.add(s); return s
   })
 
@@ -378,13 +382,14 @@ export function createWorld(host) {
     const m = add(ball(size, 8), mat, x, y, z); m.castShadow = false
     fx.push({ m, life, up })
   }
-  let inside = false, riding = false, context = '', onContext = () => {}
+  let back = null, swinging = false, grassAt = null, inside = false, riding = false, context = '', onContext = () => {}
   const near = ([x, z], d) => Math.hypot(hero.position.x - x, hero.position.z - z) < d
   const find = () => {
     const p = hero.position
     if (riding) return 'Qayiqdan tushish'
+    if (swinging) return 'Arg‘imchoqdan tushish'
     if (inside) return p.z > 3 ? 'Uydan chiqish' : Math.hypot(p.x, p.z) < 2.8 ? 'Choy ichish' : ''
-    return near(DOOR, 1.8) ? 'Uyga kirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
+    return near(DOOR, 1.8) || HOUSES.some(([, x, z]) => near([x, z + 4], 1.8)) ? 'Uyga kirish' : near(SWING, 2.5) ? 'Arg‘imchoqda uchish' : near(FIRE, 2.8) ? 'Gulxanda isinish' : near(SKY, 2.5) ? 'Osmonga fonus uchirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
   }
   const teleport = (x, y, z) => {
     const d = new V(x, y, z).sub(hero.position)
@@ -392,22 +397,26 @@ export function createWorld(host) {
   }
   const use = () => {
     const c = find()
-    if (c === 'Uyga kirish') { inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
-    if (c === 'Uydan chiqish') { inside = false; controls.enabled = true; teleport(0, 0, -4.8); camera.position.set(0, 6, 8); controls.target.set(0, 1.5, -4.8) }
+    if (c === 'Uyga kirish') { const house = HOUSES.find(([, x, z]) => near([x, z + 4], 1.8)); back = hero.position.clone(); zones.setRoom(house ? house[0] : 'temple'); inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
+    if (c === 'Uydan chiqish') { inside = false; controls.enabled = true; teleport(back.x, back.y, back.z); camera.position.set(back.x, back.y + 6, back.z + 12); controls.target.set(back.x, back.y + 1.5, back.z) }
     if (c === 'Choy ichish') { action = 'sit'; start = clock.elapsedTime; hero.rotation.y = Math.atan2((inside ? 0 : TEA[0]) - hero.position.x, (inside ? 0 : TEA[1]) - hero.position.z) }
+    if (c === 'Arg‘imchoqda uchish') { swinging = true; action = 'sit' }
+    if (c === 'Arg‘imchoqdan tushish') { swinging = false; action = null; zones.swing.rotation.x = 0; teleport(SWING[0], ground(...SWING), SWING[1] + 2) }
+    if (c === 'Gulxanda isinish') { action = 'sit'; hero.rotation.y = Math.atan2(FIRE[0] - hero.position.x, FIRE[1] - hero.position.z) }
+    if (c === 'Osmonga fonus uchirish') for (let i = 0; i < 8; i++) { const g = lantern(scene, hero.position.y + rnd(1, 4)); g.position.x = SKY[0] + rnd(-4, 4); g.position.z = SKY[1] + rnd(-4, 4); fx.push({ m: g, life: 16, up: rnd(0.8, 1.6) }) }
     if (c === 'Qayiqqa minish') { riding = true; action = 'sit' }
-    if (c === 'Qayiqdan tushish') { riding = false; action = null; teleport(0, 0.25, 33) }
+    if (c === 'Qayiqdan tushish') { riding = false; action = null; teleport(0, 0.25, 128) }
   }
   const act = (id) => {
     const p = hero.position
     if (id === 'use') return use()
-    if (riding) action = 'sit'
+    if (riding || swinging) action = 'sit'
     if (id === 'lantern') {
       const g = lantern(scene, p.y + 2.3); g.position.x = p.x; g.position.z = p.z
       fx.push({ m: g, life: 18, up: 1.1 })
     } else if (id === 'heart') {
       for (let i = 0; i < 14; i++) puff(p.x + rnd(-1, 1), p.y + rnd(1.5, 2.8), p.z + rnd(-1, 1), glow(0xff4d86), rnd(0.06, 0.16), 2.5, 1)
-    } else if (!riding) { action = id; start = clock.elapsedTime }
+    } else if (!riding && !swinging) { action = id; start = clock.elapsedTime }
   }
 
   const resize = () => {
@@ -434,8 +443,12 @@ export function createWorld(host) {
     }
     let nx = p.x + vel.x * dt, nz = p.z + vel.z * dt
     const boat = zones.boat
-    if (riding) {
-      const r = Math.hypot(nx, nz), k = THREE.MathUtils.clamp(r, 36, 52) / r
+    if (swinging) {
+      const a = Math.sin(t * 2) * 0.7
+      zones.swing.rotation.x = a; hero.rotation.y = 0
+      p.set(SWING[0], zones.swing.position.y - 3.3 * Math.cos(a) - 0.1, SWING[1] - 3.3 * Math.sin(a))
+    } else if (riding) {
+      const r = Math.hypot(nx, nz), k = THREE.MathUtils.clamp(r, 135, 165) / r
       p.set(nx * k, -0.9 + Math.sin(t * 2) * 0.07, nz * k)
       boat.position.set(p.x, p.y - 0.15, p.z); boat.rotation.y = hero.rotation.y
     } else if (inside) {
@@ -446,8 +459,8 @@ export function createWorld(host) {
         const d = Math.hypot(nx - cx, nz - cz)
         if (d < cr + 0.5 && d > 0) { nx = cx + (nx - cx) / d * (cr + 0.5); nz = cz + (nz - cz) / d * (cr + 0.5) }
       }
-      const pier = (x, z) => Math.abs(x) < 1 && z > 27 && z < 37.3
-      const ok = pier(nx, nz) || (Math.hypot(nx, nz) < 29.5 && (lakeDist(nx, nz) > LAKE.r || onBridge(nx, nz)))
+      const pier = (x, z) => Math.abs(x) < 1 && z > 123 && z < 136.3
+      const ok = pier(nx, nz) || (Math.hypot(nx, nz) < 126 && (lakeDist(nx, nz) > LAKE.r || onBridge(nx, nz)))
       if (ok) { p.x = nx; p.z = nz }
       p.y = pier(p.x, p.z) ? 0.22 : onBridge(p.x, p.z) ? bridgeY(p.x) + 0.06 : ground(p.x, p.z)
     }
@@ -455,18 +468,19 @@ export function createWorld(host) {
     if (!inside) controls.update(); else camera.lookAt(controls.target)
     sun.position.set(p.x - 18, 20, p.z + 12); sun.target = hero
     zones.update(t, dt)
+    if (!inside && (!grassAt || Math.hypot(p.x - grassAt.x, p.z - grassAt.z) > 7)) { grassAt = p.clone(); patches.forEach((f) => f(p.x, p.z)) }
     const now = find()
     if (now !== context) onContext((context = now))
     me.pose(speed > 4 ? t * 1.45 : t, moving && !riding, action, t - start)
     const q = love.root.position, side = new V(1.5, 0, -0.4).applyAxisAngle(up, hero.rotation.y).add(p)
-    const far = !riding && Math.hypot(side.x - q.x, side.z - q.z) > 0.15
-    if (riding) { q.set(0, 0, -1.1).applyAxisAngle(up, hero.rotation.y).add(p); love.root.rotation.y = hero.rotation.y }
+    const far = !riding && !swinging && Math.hypot(side.x - q.x, side.z - q.z) > 0.15
+    if (riding || swinging) { q.set(0, 0, -1.1).applyAxisAngle(up, hero.rotation.y).add(p); love.root.rotation.y = hero.rotation.y }
     else {
       if (far) {
         love.root.rotation.y = Math.atan2(side.x - q.x, side.z - q.z)
         q.x += (side.x - q.x) * Math.min(1, dt * 4); q.z += (side.z - q.z) * Math.min(1, dt * 4)
       } else love.root.rotation.y = hero.rotation.y
-      q.y = inside ? HOME_Y : onBridge(q.x, q.z) || Math.hypot(q.x, q.z) > 29 ? p.y : ground(q.x, q.z)
+      q.y = inside ? HOME_Y : onBridge(q.x, q.z) || Math.hypot(q.x, q.z) > 124 ? p.y : ground(q.x, q.z)
     }
     love.pose(t + 0.3, far, far ? null : action, t - start)
     birds.forEach((b) => {
@@ -493,6 +507,12 @@ export function createWorld(host) {
 
   return {
     act, setNight,
+    where: () => ({ x: hero.position.x, z: hero.position.z, a: hero.rotation.y, inside }),
+    travel: (x, z) => {
+      if (inside) controls.enabled = true
+      inside = riding = swinging = false; action = null; zones.swing.rotation.x = 0; vel.set(0, 0, 0)
+      teleport(x, ground(x, z), z); camera.position.set(x, ground(x, z) + 7, z + 13); controls.target.set(x, ground(x, z) + 1.5, z)
+    },
     onContext: (f) => (onContext = f),
     move: (x, y) => { input.x = x; input.y = y },
     dispose: () => {

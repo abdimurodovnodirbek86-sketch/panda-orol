@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 
-export const DOOR = [0, -6], TEA = [18, 14], PIER = [0, 34], ONSEN = [-18, -12], HOME_Y = 100
+export const DOOR = [0, -6], TEA = [18, 112], PIER = [0, 132], ONSEN = [-70, -55]
+export const HILL = [70, -60], SWING = [-48, 52], FIRE = [42, 62], SKY = [12, 14]
+export const HOUSES = [['tea', -75, 40], ['music', -62, 28], ['love', -55, 42]]
+export const ZONES = [['Ibodatxona maydoni', 0, 6], ['Shaftoli tepaligi', 70, -53], ['Tinchlik qishlog‘i', -65, 50], ['Sharshara va buloq', -70, -44], ['Bambuk o‘rmoni', 60, 50], ['Bandargoh', 0, 118]], HOME_Y = 100
 
 const paint = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h
@@ -10,15 +13,61 @@ const paint = (w, h, draw) => {
 
 export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex }) {
   const wood = std(0x8a5434), stone = std(0x948b92, { flatShading: true })
-  const colliders = [[0, -9, 2.7], [8, -5, 0.9], [15, -13, 1.2], [-2.2, 5, 0.3], [2.2, 1, 0.3], [-2.2, -4, 0.3], [2.2, -5, 0.3], [...ONSEN, 3.3]]
+  const colliders = [[0, -9, 2.7], [8, -5, 0.9], [...HILL, 1.8], ...HOUSES.map(([, x, z]) => [x, z, 3]), [...FIRE, 0.8], [-2.2, 5, 0.3], [2.2, 1, 0.3], [-2.2, -4, 0.3], [2.2, -5, 0.3], [...ONSEN, 3.3]]
   add(box(1.1, 1.4, 0.1), std(0x3a1710), 0, 0.7, -6.68)
 
   // shaftoli tepaligi: zinapoya va osma fonuslar
-  for (let i = 0; i < 14; i++) {
-    const k = i / 13, x = 8.5 + k * 5, z = -8 - k * 3.8
-    add(box(1.1, 0.2, 2), stone, x, ground(x, z), z).rotation.y = 0.65
+  const [hx, hz] = HILL, len = Math.hypot(hx, hz)
+  for (let i = 0; i < 50; i++) {
+    const d = 30 - i * 0.43, x = hx - (hx / len) * d, z = hz - (hz / len) * d
+    add(box(3, 0.25, 0.6), stone, x, ground(x, z), z).rotation.y = Math.atan2(hx, hz)
   }
-  for (let i = 0; i < 7; i++) lantern(scene, ground(15, -13) + 3.2).position.set(15 + Math.cos(i) * 2.4, ground(15, -13) + 3 + (i % 3) * 0.4, -13 + Math.sin(i) * 2.4)
+  for (let i = 0; i < 10; i++) lantern(scene, 0).position.set(hx + Math.cos(i) * 4, ground(hx, hz) + 5 + (i % 3) * 0.6, hz + Math.sin(i) * 4)
+
+  // yo'laklar
+  const ends = [[70, -53], [-65, 48], [-70, -44], [60, 50], [0, 123]]
+  const path = new THREE.InstancedMesh(cyl(0.7, 0.8, 0.14, 7), stone, 400), o = new THREE.Object3D()
+  let n = 0
+  for (const [ex, ez] of ends) for (let d = 14; d < Math.hypot(ex, ez) && n < 400; d += 1.5) {
+    const k = d / Math.hypot(ex, ez), x = ex * k, z = ez * k
+    o.position.set(x, ground(x, z) + 0.05, z); o.rotation.y = d; o.updateMatrix(); path.setMatrixAt(n++, o.matrix)
+  }
+  path.count = n; path.receiveShadow = true; scene.add(path)
+
+  // qishloq uylari
+  for (const [kind, x, z] of HOUSES) {
+    const y = ground(x, z)
+    add(box(5.5, 3, 4.5), std(kind === 'love' ? 0xf2b8c6 : 0xead6b0), x, y + 1.5, z)
+    add(new THREE.ConeGeometry(5, 2.4, 4), std(kind === 'tea' ? 0x256a60 : kind === 'music' ? 0x3d4f8f : 0xa8231c, { flatShading: true }), x, y + 4.2, z).rotation.y = Math.PI / 4
+    add(box(1.2, 2, 0.1), wood, x, y + 1, z + 2.3)
+    ;[-1.8, 1.8].forEach((d) => add(box(1, 0.9, 0.1), glow(0xffc25a, 1.6), x + d, y + 1.8, z + 2.28))
+    lantern(scene, 0).position.set(x + 1, y + 2.4, z + 2.8)
+  }
+
+  // bambuk o'rmoni va porlovchi gullar
+  const canes = new THREE.InstancedMesh(cyl(0.12, 0.16, 8, 6), std(0x6da843), 500)
+  const tops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8, 0), std(0x86c455, { flatShading: true }), 500)
+  const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 0), glow(0x7fe8ff, 2), 300)
+  for (let i = 0; i < 500; i++) {
+    let x, z
+    do { x = 60 + Math.random() * 44 - 22; z = 50 + Math.random() * 44 - 22 } while (Math.hypot(x - 60, z - 50) < 4 || Math.hypot(x - FIRE[0], z - FIRE[1]) < 5 || Math.abs(x * 5 - z * 6) < 25)
+    o.rotation.set(0, i, 0); o.position.set(x, ground(x, z) + 4, z); o.updateMatrix(); canes.setMatrixAt(i, o.matrix)
+    o.position.y += 4; o.updateMatrix(); tops.setMatrixAt(i, o.matrix)
+    if (i < 300) { o.position.set(x + 0.8, ground(x, z) + 0.3, z + 0.6); o.updateMatrix(); blooms.setMatrixAt(i, o.matrix) }
+  }
+  scene.add(canes, tops, blooms)
+
+  // arg'imchoq, gulxan, fonus maydonchasi
+  const [sx, sz] = SWING, sy = ground(sx, sz)
+  ;[-1.6, 1.6].forEach((d) => add(cyl(0.15, 0.18, 4.2), wood, sx + d, sy + 2.1, sz))
+  add(box(3.5, 0.25, 0.25), wood, sx, sy + 4.2, sz)
+  const swing = new THREE.Group(); swing.position.set(sx, sy + 4.2, sz); scene.add(swing)
+  add(box(1.6, 0.12, 0.6), wood, 0, -3.3, 0, swing)
+  ;[-0.75, 0.75].forEach((d) => add(cyl(0.03, 0.03, 3.3, 5), gold, d, -1.65, 0, swing))
+  const [fx, fz] = FIRE, fy = ground(fx, fz)
+  for (let i = 0; i < 5; i++) add(cyl(0.12, 0.12, 1.3), wood, fx, fy + 0.15, fz).rotation.set(0, i * 1.26, Math.PI / 2)
+  const flames = [0, 1, 2].map((i) => add(new THREE.ConeGeometry(0.35 - i * 0.08, 1.1, 8), glow([0xff5a1f, 0xff9d2e, 0xffe27a][i], 2), fx, fy + 0.7, fz))
+  add(cyl(2.2, 2.4, 0.2, 8), stone, SKY[0], ground(...SKY), SKY[1])
 
   // sharshara va issiq buloq
   const [ox, oz] = ONSEN
@@ -53,8 +102,8 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
   teaSet(tx, ty, tz); colliders.push([tx, tz, 1])
 
   // pristan va qayiq
-  for (let z = 27; z <= 37; z += 0.6) add(box(2.2, 0.15, 0.55), wood, 0, 0.15, z)
-  ;[28, 32, 36].forEach((z) => [-1, 1].forEach((x) => add(cyl(0.14, 0.14, 2.4), wood, x, -0.7, z)))
+  for (let z = 124; z <= 136; z += 0.6) add(box(2.2, 0.15, 0.55), wood, 0, 0.15, z)
+  ;[125, 130, 135].forEach((z) => [-1, 1].forEach((x) => add(cyl(0.14, 0.14, 2.4), wood, x, -0.7, z)))
   const boat = new THREE.Group(); boat.position.set(2.4, -1, PIER[1] + 1); scene.add(boat)
   add(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0x9b6338, { side: 2 }), 0, 0.5, 0, boat).scale.set(1, 0.7, 2.1)
   add(new THREE.TorusGeometry(1, 0.09, 8, 32), gold, 0, 0.5, 0, boat).rotation.x = Math.PI / 2
@@ -87,6 +136,18 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
   const lamp = new THREE.PointLight(0xffb060, 25, 18); lamp.position.set(0, 4, 0); home.add(lamp)
   put(box(2, 0.06, 0.8), red, 0, 0.04, 4.4)
 
+  // har bir uyning o'z jihozi
+  const decor = {}
+  for (const k of ['temple', 'tea', 'music', 'love']) { decor[k] = new THREE.Group(); home.add(decor[k]) }
+  const item = (k, geo, color, x, y, z) => add(geo, std(color), x, y, z, decor[k])
+  for (const x of [-4.8, 4.8]) { item('temple', box(2, 0.2, 6), 0x8a5434, x, 3.4, -1.5); for (let z = -4; z <= 1; z += 1) item('temple', cyl(0.06, 0.06, 0.8), 0xa8231c, x - Math.sign(x), 3.9, z) }
+  for (let i = 0; i < 12; i++) item('tea', ball(0.28), [0x2f7f8f, 0xa8231c, 0xead6b0][i % 3], 5.4, 1 + Math.floor(i / 4), -3 + (i % 4) * 0.9)
+  item('music', box(2.6, 0.3, 0.8), 0x5a2d1c, 3.6, 0.5, -2.5)
+  for (let i = 0; i < 6; i++) item('music', box(2.4, 0.02, 0.02), 0xffe9a0, 3.6, 0.68, -2.8 + i * 0.12)
+  item('music', cyl(0.7, 0.7, 0.9, 20), 0xa8231c, -3.8, 0.45, 2)
+  for (let i = 0; i < 9; i++) item('love', ball(0.35), i % 2 ? 0xff6fa5 : 0xffb7d0, 3 + (i % 3) * 0.7, 3 + Math.floor(i / 3) * 0.5, -4.4)
+  const setRoom = (k) => Object.entries(decor).forEach(([n, g]) => (g.visible = n === k))
+
   // koi baliqlari va kapalaklar
   const fish = Array.from({ length: 14 }, (_, i) => {
     const g = new THREE.Group(); scene.add(g)
@@ -104,11 +165,12 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
   })
 
   const update = (t, dt) => {
+    flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 11 + i * 2) * 0.25, 1))
     flow.offset.y = t * 0.9
     steam.forEach((s, i) => { const k = (t * 0.25 + i / 24) % 1; s.position.set(ox + Math.sin(i * 5) * 2.2, 0.3 + k * 2.2, oz + Math.cos(i * 3) * 2); s.scale.setScalar(0.6 + k * 1.5) })
     splash.forEach((d, i) => { const k = (t * 1.6 + i / 30) % 1; d.position.set(ox + Math.sin(i * 9) * k * 1.8, 0.25 + Math.sin(k * 3.14) * 0.9, oz - 2.6 + k * Math.abs(Math.cos(i)) * 1.4) })
     fish.forEach((f, i) => {
-      const a = t * 0.4 + i, lake = i < 9, r = lake ? 1.5 + (i % 4) * 0.7 : 33 + (i % 3)
+      const a = t * 0.4 + i, lake = i < 9, r = lake ? 1.5 + (i % 4) * 0.7 : 133 + (i % 3)
       f.position.set((lake ? -7 : 0) + Math.cos(a / (lake ? 1 : 8)) * r, lake ? -0.16 : -1.12, (lake ? 5 : 0) + Math.sin(a / (lake ? 1 : 8)) * r)
       f.rotation.y = -a / (lake ? 1 : 8) + Math.sin(t * 6 + i) * 0.15
     })
@@ -119,5 +181,5 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
       b.w.forEach((w, k) => (w.rotation.z = (k ? -1 : 1) * Math.sin(t * 14 + i) * 1))
     })
   }
-  return { colliders, boat, update }
+  return { colliders, boat, swing, setRoom, update }
 }
