@@ -35,6 +35,7 @@ function App() {
   const [me, setMe] = useState({ x: 0, z: 4, a: 0 })
   const [full, setFull] = useState(false)
   const [fade, setFade] = useState(false)
+  const [talk, setTalk] = useState(null)
   useEffect(() => {
     const id = setInterval(() => world.current && setMe(world.current.where()), 150)
     return () => clearInterval(id)
@@ -51,6 +52,7 @@ function App() {
     tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.()
     world.current = createWorld(host.current)
     world.current.onContext(setContext)
+    world.current.onTalk((n) => setTalk({ ...n, i: 0 }))
     return () => world.current.dispose()
   }, [])
 
@@ -86,6 +88,19 @@ function App() {
             {ZONES.map(([n, x, z], i) => <button key={n} className="glass rounded-xl px-2 py-2 text-xs" onClick={() => { world.current.travel(x, z); setFull(false) }}>{i + 1}. {n}</button>)}
           </div>
           <button className="glass rounded-full px-6 py-2" onClick={() => setFull(false)}>Yopish</button>
+        </div>
+      )}
+      {talk && (
+        <div className="absolute inset-x-3 bottom-4 z-10 rounded-2xl border-y-8 border-red-800 bg-amber-50 p-4 text-stone-800 shadow-2xl">
+          <div className="mb-2 flex items-center gap-3">
+            <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-amber-500 bg-amber-200 text-3xl">{talk.face}</span>
+            <b className="text-lg text-red-900">{talk.name}</b>
+          </div>
+          <p className="min-h-16 text-base">{talk.lines[talk.i]}</p>
+          <div className="mt-2 flex justify-end gap-2">
+            <button className="rounded-full px-4 py-2" onClick={() => setTalk(null)}>Yopish</button>
+            <button className="rounded-full bg-red-800 px-5 py-2 text-amber-50" onClick={() => setTalk({ ...talk, i: (talk.i + 1) % talk.lines.length })}>Keyingi</button>
+          </div>
         </div>
       )}
       <div className={`pointer-events-none absolute inset-0 z-20 bg-black transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`} />

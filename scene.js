@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
+import { addNpcs } from './npc.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -369,6 +370,7 @@ export function createWorld(host) {
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
   const zones = addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
+  const npcs = addNpcs({ scene, add, std, glow, ball, cyl, box, ground, colliders: zones.colliders, cloudTex: cloudMat.map })
   const controls = new OrbitControls(camera, renderer.domElement)
   Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 30, maxPolarAngle: 1.45 })
   camera.position.set(0, 6, 15); controls.target.set(0, 1.5, 4)
@@ -393,13 +395,14 @@ export function createWorld(host) {
     const m = add(ball(size, 8), mat, x, y, z); m.castShadow = false
     fx.push({ m, life, up })
   }
-  let back = null, swinging = false, grassAt = null, inside = false, riding = false, context = '', onContext = () => {}
+  let onTalk = () => {}, back = null, swinging = false, grassAt = null, inside = false, riding = false, context = '', onContext = () => {}
   const near = ([x, z], d) => Math.hypot(hero.position.x - x, hero.position.z - z) < d
   const find = () => {
     const p = hero.position
     if (riding) return 'Qayiqdan tushish'
     if (swinging) return 'Arg‘imchoqdan tushish'
     if (inside) return p.z > 3 ? 'Uydan chiqish' : Math.hypot(p.x, p.z) < 2.8 ? 'Choy ichish' : ''
+    if (npcs.near(p)) return 'Gaplashish'
     return near(DOOR, 1.8) || HOUSES.some(([, x, z]) => near([x, z + 3.2], 1.6)) ? 'Uyga kirish' : near(SWING, 2.5) ? 'Arg‘imchoqda uchish' : near(FIRE, 2.8) ? 'Gulxanda isinish' : near(SKY, 2.5) ? 'Osmonga fonus uchirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
   }
   const teleport = (x, y, z) => {
@@ -408,6 +411,7 @@ export function createWorld(host) {
   }
   const use = () => {
     const c = find()
+    if (c === 'Gaplashish') { const { name, face, lines } = npcs.near(hero.position); action = 'bow'; start = clock.elapsedTime; onTalk({ name, face, lines }) }
     if (c === 'Uyga kirish') { const house = HOUSES.find(([, x, z]) => near([x, z + 3.2], 1.6)); back = hero.position.clone(); zones.setRoom(house ? house[0] : 'temple'); inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
     if (c === 'Uydan chiqish') { inside = false; controls.enabled = true; teleport(back.x, back.y, back.z); camera.position.set(back.x, back.y + 6, back.z + 12); controls.target.set(back.x, back.y + 1.5, back.z) }
     if (c === 'Choy ichish') { action = 'sit'; start = clock.elapsedTime; hero.rotation.y = Math.atan2((inside ? 0 : TEA[0]) - hero.position.x, (inside ? 0 : TEA[1]) - hero.position.z) }
@@ -488,6 +492,7 @@ export function createWorld(host) {
     if (!inside) controls.update(); else camera.lookAt(controls.target)
     sun.position.set(p.x - 18, 20, p.z + 12); sun.target = hero
     zones.update(t, dt)
+    npcs.update(t, p)
     if (!inside && (!grassAt || Math.hypot(p.x - grassAt.x, p.z - grassAt.z) > 7)) { grassAt = p.clone(); patches.forEach((f) => f(p.x, p.z)) }
     const now = find()
     if (now !== context) onContext((context = now))
@@ -530,6 +535,7 @@ export function createWorld(host) {
 
   return {
     act, setNight,
+    onTalk: (f) => (onTalk = f),
     where: () => ({ x: hero.position.x, z: hero.position.z, a: hero.rotation.y, inside }),
     travel: (x, z) => {
       if (inside) controls.enabled = true
