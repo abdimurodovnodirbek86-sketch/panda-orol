@@ -3,7 +3,7 @@ import * as THREE from 'three'
 export const DOOR = [0, -6], TEA = [18, 112], PIER = [0, 132], ONSEN = [-70, -55]
 export const HILL = [70, -60], SWING = [-48, 52], FIRE = [42, 62], SKY = [12, 14]
 export const HOUSES = [['tea', -75, 40], ['music', -62, 28], ['love', -55, 42]]
-export const ZONES = [['Ibodatxona maydoni', 0, 6], ['Shaftoli tepaligi', 70, -53], ['Tinchlik qishlog‘i', -65, 50], ['Sharshara va buloq', -70, -44], ['Bambuk o‘rmoni', 60, 50], ['Bandargoh', 0, 118]], HOME_Y = 100
+export const ZONES = [['Ibodatxona maydoni', 0, 6], ['Shaftoli tepaligi', 70, -53], ['Choyxona', -65, 50], ['Sharshara va buloq', -70, -44], ['Bambuk o‘rmoni', 60, 50], ['Bandargoh', 0, 118]], HOME_Y = 100
 
 const paint = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h
@@ -11,9 +11,10 @@ const paint = (w, h, draw) => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
 }
 
-export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex }) {
+export function addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex }) {
   const wood = std(0x8a5434), stone = std(0x948b92, { flatShading: true })
-  const colliders = [[0, -9, 2.7], [8, -5, 0.9], [...HILL, 1.8], ...HOUSES.map(([, x, z]) => [x, z, 3]), [...FIRE, 0.8], [-2.2, 5, 0.3], [2.2, 1, 0.3], [-2.2, -4, 0.3], [2.2, -5, 0.3], [...ONSEN, 3.3]]
+  const colliders = [[8, -5, 0.9], [...HILL, 1.8], [SWING[0] - 2.4, SWING[1], 0.25], [SWING[0] + 2.4, SWING[1], 0.25], [ONSEN[0], ONSEN[1] - 4.8, 3.2], [...FIRE, 0.8], [-2.2, 5, 0.3], [2.2, 1, 0.3], [-2.2, -4, 0.3], [2.2, -5, 0.3], [...ONSEN, 3.3]]
+  const walls = [[0, -9, 2.4, 2.4], ...HOUSES.map(([, x, z]) => [x, z, 2.75, 2.35])]
   add(box(1.1, 1.4, 0.1), std(0x3a1710), 0, 0.7, -6.68)
 
   // shaftoli tepaligi: zinapoya va osma fonuslar
@@ -22,7 +23,10 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
     const d = 30 - i * 0.43, x = hx - (hx / len) * d, z = hz - (hz / len) * d
     add(box(3, 0.25, 0.6), stone, x, ground(x, z), z).rotation.y = Math.atan2(hx, hz)
   }
-  for (let i = 0; i < 10; i++) lantern(scene, 0).position.set(hx + Math.cos(i) * 4, ground(hx, hz) + 5 + (i % 3) * 0.6, hz + Math.sin(i) * 4)
+  for (let i = 0; i < 8; i++) {
+    const x = hx + Math.cos(i * 0.785) * 5, z = hz + Math.sin(i * 0.785) * 5, y = ground(x, z)
+    add(cyl(0.08, 0.1, 2.6, 6), wood, x, y + 1.3, z); lantern(scene, 0).position.set(x, y + 3, z); colliders.push([x, z, 0.15])
+  }
 
   // yo'laklar
   const ends = [[70, -53], [-65, 48], [-70, -44], [60, 50], [0, 123]]
@@ -34,15 +38,52 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
   }
   path.count = n; path.receiveShadow = true; scene.add(path)
 
-  // qishloq uylari
+  // sinchli, qayrilgan tomli, ayvonli uylar
+  const timber = std(0x5a2a1c)
   for (const [kind, x, z] of HOUSES) {
-    const y = ground(x, z)
-    add(box(5.5, 3, 4.5), std(kind === 'love' ? 0xf2b8c6 : 0xead6b0), x, y + 1.5, z)
-    add(new THREE.ConeGeometry(5, 2.4, 4), std(kind === 'tea' ? 0x256a60 : kind === 'music' ? 0x3d4f8f : 0xa8231c, { flatShading: true }), x, y + 4.2, z).rotation.y = Math.PI / 4
-    add(box(1.2, 2, 0.1), wood, x, y + 1, z + 2.3)
-    ;[-1.8, 1.8].forEach((d) => add(box(1, 0.9, 0.1), glow(0xffc25a, 1.6), x + d, y + 1.8, z + 2.28))
-    lantern(scene, 0).position.set(x + 1, y + 2.4, z + 2.8)
+    const y = ground(x, z), wallMat = std(kind === 'love' ? 0xf6c9d2 : kind === 'tea' ? 0xf0dfb8 : 0xd9e2ee)
+    add(box(6.2, 0.8, 5.4), stone, x, y - 0.3, z)
+    add(box(5.3, 3, 4.5), wallMat, x, y + 1.6, z)
+    for (const dx of [-2.7, -0.85, 0.85, 2.7]) add(box(0.2, 3.1, 0.2), timber, x + dx, y + 1.6, z + 2.28)
+    for (const dx of [-2.7, 2.7]) add(box(0.2, 3.1, 0.2), timber, x + dx, y + 1.6, z - 2.28)
+    for (const h of [0.2, 3.05]) add(box(5.6, 0.18, 4.75), timber, x, y + h, z)
+    add(box(1.4, 2.3, 0.12), red, x, y + 1.2, z + 2.3); add(ball(0.09, 8), gold, x + 0.4, y + 1.2, z + 2.4)
+    for (const dx of [-1.8, 1.8]) {
+      add(box(1.2, 1.1, 0.08), glow(0xffc25a, 1.5), x + dx, y + 1.7, z + 2.28)
+      for (const k of [-0.3, 0, 0.3]) add(box(0.06, 1.1, 0.06), timber, x + dx + k, y + 1.7, z + 2.35)
+      add(box(1.3, 0.06, 0.06), timber, x + dx, y + 1.7, z + 2.36)
+    }
+    add(box(6, 0.2, 1.4), wood, x, y + 0.08, z + 2.9)
+    for (const dx of [-2.6, 2.6]) {
+      add(cyl(0.13, 0.15, 3.2, 10), red, x + dx, y + 1.6, z + 3.4); colliders.push([x + dx, z + 3.4, 0.2])
+      lantern(scene, 0).position.set(x + dx * 0.72, y + 2.6, z + 3.4)
+    }
+    curvedRoof(x, y + 3.1, z, 4.1)
+    add(box(2.6, 1.2, 2.4), wallMat, x, y + 4.5, z)
+    add(box(1, 0.5, 0.08), glow(0xffc25a, 1.5), x, y + 4.6, z + 1.23)
+    curvedRoof(x, y + 5, z, 2.4)
   }
+
+  // orol bo'ylab daraxtlar
+  const N = 320, trunks = new THREE.InstancedMesh(cyl(0.25, 0.4, 3, 6), timber, N)
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 1), std(0xffffff, { flatShading: true }), N * 3)
+  const t3 = new THREE.Object3D(), tint = new THREE.Color()
+  const busy = [[0, 0, 24], [...HILL, 34], [-64, 40, 22], [...ONSEN, 14], [60, 50, 26], [0, 116, 24]]
+  const ends2 = [[70, -53], [-65, 48], [-70, -44], [60, 50], [0, 123]]
+  for (let i = 0; i < N; i++) {
+    let x, z
+    do { const a = Math.random() * 6.29, r = Math.sqrt(Math.random()) * 117; x = Math.cos(a) * r; z = Math.sin(a) * r }
+    while (busy.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || ends2.some(([a, b]) => { const k = Math.max(0, Math.min(1, (x * a + z * b) / (a * a + b * b))); return Math.hypot(x - a * k, z - b * k) < 4 }))
+    const y = ground(x, z)
+    t3.scale.setScalar(1); t3.position.set(x, y + 1.3, z); t3.updateMatrix(); trunks.setMatrixAt(i, t3.matrix)
+    ;[[0, 3.4, 1], [-1, 2.8, 0.7], [1, 3, 0.75]].forEach(([dx, dy, k], j) => {
+      t3.scale.setScalar(k); t3.position.set(x + dx, y + dy, z); t3.updateMatrix(); crowns.setMatrixAt(i * 3 + j, t3.matrix)
+      crowns.setColorAt(i * 3 + j, tint.set([0x3f8a45, 0x6cab3f, 0xff9cc0, 0x2f7350][i % 4]))
+    })
+    colliders.push([x, z, 0.4])
+  }
+  trunks.castShadow = crowns.castShadow = true
+  scene.add(trunks, crowns)
 
   // bambuk o'rmoni va porlovchi gullar
   const canes = new THREE.InstancedMesh(cyl(0.12, 0.16, 8, 6), std(0x6da843), 500)
@@ -51,7 +92,7 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
   for (let i = 0; i < 500; i++) {
     let x, z
     do { x = 60 + Math.random() * 44 - 22; z = 50 + Math.random() * 44 - 22 } while (Math.hypot(x - 60, z - 50) < 4 || Math.hypot(x - FIRE[0], z - FIRE[1]) < 5 || Math.abs(x * 5 - z * 6) < 25)
-    o.rotation.set(0, i, 0); o.position.set(x, ground(x, z) + 4, z); o.updateMatrix(); canes.setMatrixAt(i, o.matrix)
+    colliders.push([x, z, 0.16]); o.rotation.set(0, i, 0); o.position.set(x, ground(x, z) + 4, z); o.updateMatrix(); canes.setMatrixAt(i, o.matrix)
     o.position.y += 4; o.updateMatrix(); tops.setMatrixAt(i, o.matrix)
     if (i < 300) { o.position.set(x + 0.8, ground(x, z) + 0.3, z + 0.6); o.updateMatrix(); blooms.setMatrixAt(i, o.matrix) }
   }
@@ -59,11 +100,11 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
 
   // arg'imchoq, gulxan, fonus maydonchasi
   const [sx, sz] = SWING, sy = ground(sx, sz)
-  ;[-1.6, 1.6].forEach((d) => add(cyl(0.15, 0.18, 4.2), wood, sx + d, sy + 2.1, sz))
-  add(box(3.5, 0.25, 0.25), wood, sx, sy + 4.2, sz)
+  ;[-2.4, 2.4].forEach((d) => add(cyl(0.15, 0.18, 4.6), wood, sx + d, sy + 2.1, sz))
+  add(box(5.2, 0.25, 0.25), wood, sx, sy + 4.2, sz)
   const swing = new THREE.Group(); swing.position.set(sx, sy + 4.2, sz); scene.add(swing)
-  add(box(1.6, 0.12, 0.6), wood, 0, -3.3, 0, swing)
-  ;[-0.75, 0.75].forEach((d) => add(cyl(0.03, 0.03, 3.3, 5), gold, d, -1.65, 0, swing))
+  add(box(3.5, 0.12, 0.8), wood, 0, -3.3, 0, swing)
+  ;[-1.7, 1.7].forEach((d) => add(cyl(0.03, 0.03, 3.3, 5), gold, d, -1.65, 0, swing))
   const [fx, fz] = FIRE, fy = ground(fx, fz)
   for (let i = 0; i < 5; i++) add(cyl(0.12, 0.12, 1.3), wood, fx, fy + 0.15, fz).rotation.set(0, i * 1.26, Math.PI / 2)
   const flames = [0, 1, 2].map((i) => add(new THREE.ConeGeometry(0.35 - i * 0.08, 1.1, 8), glow([0xff5a1f, 0xff9d2e, 0xffe27a][i], 2), fx, fy + 0.7, fz))
@@ -181,5 +222,5 @@ export function addZones({ scene, add, std, glow, ball, cyl, box, ground, lanter
       b.w.forEach((w, k) => (w.rotation.z = (k ? -1 : 1) * Math.sin(t * 14 + i) * 1))
     })
   }
-  return { colliders, boat, swing, setRoom, update }
+  return { walls, colliders, boat, swing, setRoom, update }
 }

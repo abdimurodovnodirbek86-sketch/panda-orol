@@ -54,7 +54,7 @@ export function createWorld(host) {
     fragmentShader: `uniform vec3 top,mid,low; varying vec3 p; void main(){ float h=normalize(p).y;
       vec3 c=mix(low,mid,smoothstep(0.,.18,h)); c=mix(c,top,smoothstep(.15,.6,h)); gl_FragColor=vec4(c,1.); }`,
   }))
-  scene.fog = new THREE.FogExp2(0xe89aa0, 0.007)
+  scene.fog = new THREE.FogExp2(0xe89aa0, 0.0022)
 
   const hemi = new THREE.HemisphereLight(0xffd9ec, 0x4b5a3a, 1.2)
   const sun = new THREE.DirectionalLight(0xffb066, 3)
@@ -87,7 +87,7 @@ export function createWorld(host) {
       float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(134.,131.2,d);
       foam=max(foam,smoothstep(131.6+sin(a*9.+t)*.3,130.8,d));
       c=mix(c,vec3(.9,.95,.95),foam);
-      c=mix(c,low,smoothstep(70.,260.,d));
+      c=mix(c,low,smoothstep(230.,295.,d));
       gl_FragColor=vec4(c,.93); }`,
   })
   add(new THREE.CircleGeometry(295, 96).rotateX(-Math.PI / 2), sea, 0, -1.2, 0).castShadow = false
@@ -190,6 +190,17 @@ export function createWorld(host) {
   }
   add(cyl(0.04, 0.25, 1.6), gold, 0, 7.4, -9)
 
+  const curvedRoof = (x, y, z, hw) => {
+    const g = new THREE.PlaneGeometry(1, 1, 48, 8), p = g.attributes.position, uv = g.attributes.uv
+    for (let k = 0; k < p.count; k++) { const q = roofPoint(uv.getX(k), 1 - uv.getY(k) * 0.94, hw); p.setXYZ(k, q.x, q.y, q.z) }
+    g.computeVertexNormals(); add(g, tile, x, y, z)
+    for (let k = 0; k < 4; k++) {
+      const ridge = [0.08, 0.4, 0.75, 1].map((t) => roofPoint(k / 4, t, hw))
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ridge), 12, 0.09, 6), gold, x, y + 0.05, z)
+    }
+    add(ball(0.25, 10), gold, x, y + 1.45, z)
+  }
+
   // tosh yo'lak, bambuk, butalar
   for (let z = 14; z > -6; z -= 1.05) {
     const x = Math.sin(z * 0.45) + rnd(-0.15, 0.15)
@@ -249,9 +260,9 @@ export function createWorld(host) {
       col.push(c.r, c.g, c.b)
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals()
-    add(g, rock, x, h / 2 - 4, z).castShadow = false
+    add(g, rock, x, h / 2 - 10, z).castShadow = false
     for (let k = 0; k < 14; k++) {
-      dummy.position.set(x + rnd(-w, w) * 0.5, h - 3.5 + rnd(-1, 1), z + rnd(-w, w) * 0.5)
+      dummy.position.set(x + rnd(-w, w) * 0.25, h - 9.4 + rnd(-0.3, 0.3), z + rnd(-w, w) * 0.25)
       dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(rnd(0.6, 1.4)); dummy.updateMatrix(); pines.setMatrixAt(n++, dummy.matrix)
     }
   }
@@ -357,7 +368,7 @@ export function createWorld(host) {
   const me = panda(false), love = panda(true), hero = me.root
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
-  const zones = addZones({ scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
+  const zones = addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
   const controls = new OrbitControls(camera, renderer.domElement)
   Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 30, maxPolarAngle: 1.45 })
   camera.position.set(0, 6, 15); controls.target.set(0, 1.5, 4)
@@ -389,7 +400,7 @@ export function createWorld(host) {
     if (riding) return 'Qayiqdan tushish'
     if (swinging) return 'Arg‘imchoqdan tushish'
     if (inside) return p.z > 3 ? 'Uydan chiqish' : Math.hypot(p.x, p.z) < 2.8 ? 'Choy ichish' : ''
-    return near(DOOR, 1.8) || HOUSES.some(([, x, z]) => near([x, z + 4], 1.8)) ? 'Uyga kirish' : near(SWING, 2.5) ? 'Arg‘imchoqda uchish' : near(FIRE, 2.8) ? 'Gulxanda isinish' : near(SKY, 2.5) ? 'Osmonga fonus uchirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
+    return near(DOOR, 1.8) || HOUSES.some(([, x, z]) => near([x, z + 3.2], 1.6)) ? 'Uyga kirish' : near(SWING, 2.5) ? 'Arg‘imchoqda uchish' : near(FIRE, 2.8) ? 'Gulxanda isinish' : near(SKY, 2.5) ? 'Osmonga fonus uchirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
   }
   const teleport = (x, y, z) => {
     const d = new V(x, y, z).sub(hero.position)
@@ -397,7 +408,7 @@ export function createWorld(host) {
   }
   const use = () => {
     const c = find()
-    if (c === 'Uyga kirish') { const house = HOUSES.find(([, x, z]) => near([x, z + 4], 1.8)); back = hero.position.clone(); zones.setRoom(house ? house[0] : 'temple'); inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
+    if (c === 'Uyga kirish') { const house = HOUSES.find(([, x, z]) => near([x, z + 3.2], 1.6)); back = hero.position.clone(); zones.setRoom(house ? house[0] : 'temple'); inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
     if (c === 'Uydan chiqish') { inside = false; controls.enabled = true; teleport(back.x, back.y, back.z); camera.position.set(back.x, back.y + 6, back.z + 12); controls.target.set(back.x, back.y + 1.5, back.z) }
     if (c === 'Choy ichish') { action = 'sit'; start = clock.elapsedTime; hero.rotation.y = Math.atan2((inside ? 0 : TEA[0]) - hero.position.x, (inside ? 0 : TEA[1]) - hero.position.z) }
     if (c === 'Arg‘imchoqda uchish') { swinging = true; action = 'sit' }
@@ -406,6 +417,17 @@ export function createWorld(host) {
     if (c === 'Osmonga fonus uchirish') for (let i = 0; i < 8; i++) { const g = lantern(scene, hero.position.y + rnd(1, 4)); g.position.x = SKY[0] + rnd(-4, 4); g.position.z = SKY[1] + rnd(-4, 4); fx.push({ m: g, life: 16, up: rnd(0.8, 1.6) }) }
     if (c === 'Qayiqqa minish') { riding = true; action = 'sit' }
     if (c === 'Qayiqdan tushish') { riding = false; action = null; teleport(0, 0.25, 128) }
+  }
+  const solid = (x, z) => {
+    for (const [cx, cz, cr] of zones.colliders) {
+      const d = Math.hypot(x - cx, z - cz)
+      if (d < cr + 0.55 && d > 0) { x = cx + (x - cx) / d * (cr + 0.55); z = cz + (z - cz) / d * (cr + 0.55) }
+    }
+    for (const [bx, bz, w, h] of zones.walls) {
+      const dx = x - bx, dz = z - bz, ox = w + 0.55 - Math.abs(dx), oz = h + 0.55 - Math.abs(dz)
+      if (ox > 0 && oz > 0) { if (ox < oz) x += Math.sign(dx) * ox; else z += Math.sign(dz) * oz }
+    }
+    return [x, z]
   }
   const act = (id) => {
     const p = hero.position
@@ -445,20 +467,18 @@ export function createWorld(host) {
     const boat = zones.boat
     if (swinging) {
       const a = Math.sin(t * 2) * 0.7
-      zones.swing.rotation.x = a; hero.rotation.y = 0
-      p.set(SWING[0], zones.swing.position.y - 3.3 * Math.cos(a) - 0.1, SWING[1] - 3.3 * Math.sin(a))
+      zones.swing.rotation.x = a; hero.rotation.set(a, 0, 0)
+      p.set(SWING[0] - 0.85, zones.swing.position.y - 3.24 * Math.cos(a) - 0.05, SWING[1] - 3.3 * Math.sin(a))
     } else if (riding) {
       const r = Math.hypot(nx, nz), k = THREE.MathUtils.clamp(r, 135, 165) / r
       p.set(nx * k, -0.9 + Math.sin(t * 2) * 0.07, nz * k)
-      boat.position.set(p.x, p.y - 0.15, p.z); boat.rotation.y = hero.rotation.y
+      boat.position.set(p.x - Math.sin(hero.rotation.y) * 0.8, p.y - 0.15, p.z - Math.cos(hero.rotation.y) * 0.8); boat.rotation.y = hero.rotation.y
     } else if (inside) {
       if (Math.hypot(nx, nz) < 1.2) { const k = 1.2 / Math.hypot(nx, nz); nx *= k; nz *= k }
+      if (Math.hypot(nx + 4.4, nz + 2.8) < 1.9) { nx = p.x; nz = p.z }
       p.set(THREE.MathUtils.clamp(nx, -5.4, 5.4), HOME_Y, THREE.MathUtils.clamp(nz, -4.3, 4.6))
     } else {
-      for (const [cx, cz, cr] of zones.colliders) {
-        const d = Math.hypot(nx - cx, nz - cz)
-        if (d < cr + 0.5 && d > 0) { nx = cx + (nx - cx) / d * (cr + 0.5); nz = cz + (nz - cz) / d * (cr + 0.5) }
-      }
+      ;[nx, nz] = solid(nx, nz)
       const pier = (x, z) => Math.abs(x) < 1 && z > 123 && z < 136.3
       const ok = pier(nx, nz) || (Math.hypot(nx, nz) < 126 && (lakeDist(nx, nz) > LAKE.r || onBridge(nx, nz)))
       if (ok) { p.x = nx; p.z = nz }
@@ -474,12 +494,15 @@ export function createWorld(host) {
     me.pose(speed > 4 ? t * 1.45 : t, moving && !riding, action, t - start)
     const q = love.root.position, side = new V(1.5, 0, -0.4).applyAxisAngle(up, hero.rotation.y).add(p)
     const far = !riding && !swinging && Math.hypot(side.x - q.x, side.z - q.z) > 0.15
-    if (riding || swinging) { q.set(0, 0, -1.1).applyAxisAngle(up, hero.rotation.y).add(p); love.root.rotation.y = hero.rotation.y }
+    if (!swinging) hero.rotation.x = love.root.rotation.x = 0
+    if (swinging) { q.set(p.x + 1.7, p.y, p.z); love.root.rotation.copy(hero.rotation) }
+    else if (riding) { q.set(0, 0, -1.6).applyAxisAngle(up, hero.rotation.y).add(p); love.root.rotation.y = hero.rotation.y }
     else {
       if (far) {
         love.root.rotation.y = Math.atan2(side.x - q.x, side.z - q.z)
         q.x += (side.x - q.x) * Math.min(1, dt * 4); q.z += (side.z - q.z) * Math.min(1, dt * 4)
       } else love.root.rotation.y = hero.rotation.y
+      if (!inside) [q.x, q.z] = solid(q.x, q.z)
       q.y = inside ? HOME_Y : onBridge(q.x, q.z) || Math.hypot(q.x, q.z) > 124 ? p.y : ground(q.x, q.z)
     }
     love.pose(t + 0.3, far, far ? null : action, t - start)
