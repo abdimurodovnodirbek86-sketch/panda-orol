@@ -7,13 +7,16 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
 import { createBeat } from './music.js'
+import { createStage, STAGE } from './stage.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
 const LAKE = { x: -7, z: 5, r: 4.5 }
 const lakeDist = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z)
 const onBridge = (x, z) => Math.abs(z - LAKE.z) < 0.9 && Math.abs(x - LAKE.x) < 5.3
+const stageDist = (x, z) => Math.hypot(x - STAGE[0], z - STAGE[1])
 const ground = (x, z) => {
+  if (stageDist(x, z) < 8.4) return 0.5
   const hills = (Math.sin(x * 0.55) * Math.cos(z * 0.45) + Math.sin((x + z) * 1.3) * 0.2) * 0.7
   const r = Math.hypot(x, z)
   let h = hills * smooth(r, 5, 11)
@@ -21,6 +24,7 @@ const ground = (x, z) => {
   for (const [a, b] of [ONSEN, TEA]) h *= smooth(Math.hypot(x - a, z - b), 4, 7)
   h += 14 * (1 - smooth(Math.hypot(x - 70, z + 60), 8, 30))
   h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 126, 136))
+  h *= smooth(stageDist(x, z), 9, 15)
   return THREE.MathUtils.lerp(-0.9, h, smooth(lakeDist(x, z), LAKE.r - 1, LAKE.r + 1))
 }
 const bridgeY = (x) => 0.15 + Math.cos(((x - LAKE.x) / 5.3) * Math.PI / 2) * 1.1
@@ -117,7 +121,7 @@ export function createWorld(host) {
     patches.push((cx, cz) => {
       base.forEach(([bx, bz, a, k], i) => {
         const x = bx + Math.round((cx - bx) / S) * S, z = bz + Math.round((cz - bz) / S) * S
-        const hide = Math.hypot(x, z) > 120 || lakeDist(x, z) < LAKE.r + 0.4 || [ONSEN, TEA, ...HOUSES.map((h) => [h[1], h[2]])].some(([a, b]) => Math.hypot(x - a, z - b) < 4)
+        const hide = stageDist(x, z) < 9 || Math.hypot(x, z) > 120 || lakeDist(x, z) < LAKE.r + 0.4 || [ONSEN, TEA, ...HOUSES.map((h) => [h[1], h[2]])].some(([a, b]) => Math.hypot(x - a, z - b) < 4)
         dummy.position.set(x, ground(x, z) + lift, z); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(hide ? 0 : k); dummy.updateMatrix()
         m.setMatrixAt(i, dummy.matrix)
       })
@@ -425,6 +429,8 @@ export function createWorld(host) {
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
   const zones = addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
+  const stage = createStage({ scene, add, std, glow, box, cyl, ball, colliders: zones.colliders })
+  renderer.toneMappingExposure = 1.15; renderer.domElement.style.filter = 'saturate(1.3) contrast(1.08)'
   const npcs = { near: () => null, update: () => {} } // qahramonlar vaqtincha o'chirilgan
   const controls = new OrbitControls(camera, renderer.domElement)
   Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 30, maxPolarAngle: 1.45 })
@@ -528,8 +534,10 @@ export function createWorld(host) {
     disco.position.set(p.x, p.y + 3.5, p.z + 1); disco.intensity = 12 + 25 * (1 - (b % 1))
     bloom.strength = 0.5 + 0.35 * (1 - (b % 1))
     // avtomatik rejissyor: radius, balandlik, nishon balandligi
-    const [r, h, look] = [[9, 4, 1.4], [6, 0.7, 1.7], [4.2, 2.1, 1.9], [11, 6, 1.2]][Math.floor(b / 8) % 4]
-    const yaw = hero.rotation.y, ang = yaw + Math.sin(t * 0.35) * 1.1, close = r < 5
+    // 8 zarblik kadrlar: pastki burchak, 360 aylanish, yaqin plan, keng plan
+    const cut = Math.floor(b / 8) % 4, yaw = hero.rotation.y
+    const [r, h, look] = [[6.5, 0.7, 1.8], [7.5, 3, 1.5], [3.6, 2.1, 1.9], [14, 7, 1.2]][cut]
+    const ang = yaw + [0.7 - (b % 8) * 0.05, ((b % 8) / 8) * Math.PI * 2, Math.sin(t) * 0.15, Math.sin(t * 0.3) * 0.5][cut], close = r < 5
     const mid = close ? 0 : 0.7, rad = inside ? Math.min(r, 6) : r
     aim.set(p.x + Math.cos(yaw) * mid, p.y + look, p.z - Math.sin(yaw) * mid)
     want3.set(aim.x + Math.sin(ang) * rad, p.y + h, aim.z + Math.cos(ang) * rad)
@@ -547,6 +555,7 @@ export function createWorld(host) {
     } else if (!riding && !swinging) {
       action = id === 'dance' && action === 'dance' ? null : id; start = clock.elapsedTime
       if (action === 'dance' && !beat.on) {
+        if (stageDist(hero.position.x, hero.position.z) < 8) hero.rotation.y = 0
         beat.start(); shot.copy(camera.position).sub(controls.target); glowWas = bloom.strength; lastBeat = -1
       }
     }
@@ -598,6 +607,7 @@ export function createWorld(host) {
     delta.subVectors(p, before); camera.position.add(delta); controls.target.add(delta)
     if (!inside) controls.update(); else camera.lookAt(controls.target)
     show(t, dt, p)
+    stage.update(t, dt, beat.beat(), action === 'dance' && stageDist(p.x, p.z) < 10, p)
     sun.position.set(p.x - 18, 20, p.z + 12); sun.target = hero
     zones.update(t, dt)
     npcs.update(t, p)

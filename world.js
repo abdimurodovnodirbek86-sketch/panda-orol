@@ -1,9 +1,24 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+// silliq, notekis barg to'plami
+const crownGeo = () => {
+  const g = new THREE.SphereGeometry(1.6, 24, 18), p = g.attributes.position, v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    v.multiplyScalar(1 + Math.sin(v.x * 4) * Math.sin(v.y * 4.5) * Math.sin(v.z * 4) * 0.22)
+    p.setXYZ(i, v.x, v.y * 0.82, v.z)
+  }
+  g.computeVertexNormals(); return g
+}
+// bambukning ingichka barglari
+const leafGeo = () => mergeGeometries(Array.from({ length: 16 }, (_, i) =>
+  new THREE.CircleGeometry(0.6, 8).scale(1, 0.16, 1).translate(0.55, 0, 0).rotateZ(-0.45).rotateY(i * 2.4).translate(0, -(i % 5) * 0.35, 0)))
 
 export const DOOR = [0, -6], TEA = [18, 112], PIER = [0, 132], ONSEN = [-70, -55]
 export const HILL = [70, -60], SWING = [-48, 52], FIRE = [42, 62], SKY = [12, 14]
 export const HOUSES = [['tea', -75, 40], ['music', -62, 28], ['love', -55, 42]]
-export const ZONES = [['Ibodatxona maydoni', 0, 6], ['Shaftoli tepaligi', 70, -53], ['Choyxona', -65, 50], ['Sharshara va buloq', -70, -44], ['Bambuk o‘rmoni', 60, 50], ['Bandargoh', 0, 118]], HOME_Y = 100
+export const ZONES = [['Raqs sahnasi', 22, 16], ['Ibodatxona maydoni', 0, 6], ['Shaftoli tepaligi', 70, -53], ['Choyxona', -65, 50], ['Sharshara va buloq', -70, -44], ['Bambuk o‘rmoni', 60, 50], ['Bandargoh', 0, 118]], HOME_Y = 100
 
 const paint = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h
@@ -66,9 +81,9 @@ export function addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, gr
 
   // orol bo'ylab daraxtlar
   const N = 320, trunks = new THREE.InstancedMesh(cyl(0.25, 0.4, 3, 6), timber, N)
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 1), std(0xffffff, { flatShading: true }), N * 3)
+  const crowns = new THREE.InstancedMesh(crownGeo(), std(0xffffff), N * 3)
   const t3 = new THREE.Object3D(), tint = new THREE.Color()
-  const busy = [[0, 0, 24], [...HILL, 34], [-64, 40, 22], [...ONSEN, 14], [60, 50, 26], [0, 116, 24]]
+  const busy = [[22, 16, 17], [0, 0, 24], [...HILL, 34], [-64, 40, 22], [...ONSEN, 14], [60, 50, 26], [0, 116, 24]]
   const ends2 = [[70, -53], [-65, 48], [-70, -44], [60, 50], [0, 123]]
   for (let i = 0; i < N; i++) {
     let x, z
@@ -87,7 +102,7 @@ export function addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, gr
 
   // bambuk o'rmoni va porlovchi gullar
   const canes = new THREE.InstancedMesh(cyl(0.12, 0.16, 8, 6), std(0x6da843), 500)
-  const tops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8, 0), std(0x86c455, { flatShading: true }), 500)
+  const tops = new THREE.InstancedMesh(leafGeo(), std(0x86c455, { side: 2 }), 500)
   const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 0), glow(0x7fe8ff, 2), 300)
   for (let i = 0; i < 500; i++) {
     let x, z
