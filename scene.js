@@ -6,7 +6,6 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
-import { addNpcs } from './npc.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -217,7 +216,7 @@ export function createWorld(host) {
       l.scale.y = 0.22; l.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-0.6, 0.6)); l.castShadow = false
     }
   }
-  const leafy = std(0xffffff, { flatShading: true })
+  const leafy = std(0xffffff)
   scatter(new THREE.IcosahedronGeometry(0.45, 1), leafy, 70, [0x3f7f3a, 0x55953f], 0.2)
   scatter(new THREE.IcosahedronGeometry(0.14, 0).translate(0, 0.45, 0), leafy, 140, [0xff8fb8, 0xfff1a8], 0.2)
 
@@ -311,11 +310,17 @@ export function createWorld(host) {
   const black = std(0x1c1a22, { roughness: 0.9 }), fur = std(0xfff8ee, { roughness: 0.95 })
   const panda = (girl) => {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body); scene.add(root)
-    const cloth = std(girl ? 0xff6fa5 : 0x1fa6a0)
+    const cloth = std(girl ? 0xe8505b : 0x3b4db8, { side: 2, roughness: 0.7 })
     const oval = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, parent = body) => { const m = add(ball(r, 20), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m }
     oval(0.68, fur, 0, 0.95, 0, 1.05, 1, 0.92)
     oval(0.69, black, 0, 1.2, -0.03, 1.06, 0.42, 0.93)
     oval(0.56, fur, 0, 1.91, 0.04, 1.1, 0.95, 1)
+    // o'z libosimiz: o'g'il bolaga ko'k kamzul, qizga marjon rang ko'ylak
+    const robe = girl ? new THREE.CylinderGeometry(0.6, 0.86, 1.05, 32, 1, true) : new THREE.CylinderGeometry(0.62, 0.76, 0.9, 32, 1, true, 0.5, Math.PI * 2 - 1)
+    add(robe, cloth, 0, girl ? 0.85 : 0.95, 0, body).scale.z = 0.94
+    add(new THREE.TorusGeometry(girl ? 0.84 : 0.75, 0.035, 8, 40, girl ? Math.PI * 2 : Math.PI * 2 - 1), gold, 0, girl ? 0.34 : 0.51, 0, body).rotation.set(Math.PI / 2, 0, girl ? 0 : Math.PI / 2 + 0.5)
+    if (!girl) for (const d of [-1, 1]) for (const h of [0.8, 1.1]) oval(0.05, gold, d * 0.34, h, 0.63)
+    if (girl) for (const d of [-1, 1]) for (let k = 0; k < 3; k++) add(box(0.018, 0.1, 0.018), black, d * (0.2 + k * 0.05), 2.09 - k * 0.015, 0.6, body).rotation.z = -d * (0.3 + k * 0.3)
     add(new THREE.TorusGeometry(0.43, 0.09, 10, 28), cloth, 0, 1.49, 0.03, body).rotation.x = Math.PI / 2
     const eyes = [-1, 1].map((d) => {
       oval(0.2, black, d * 0.43, 2.37, 0)
@@ -335,6 +340,28 @@ export function createWorld(host) {
     }
     const arms = [-1, 1].map((d) => limb(d * 0.64, 1.34, 0.5, 0.18, body))
     const legs = [-1, 1].map((d) => limb(d * 0.32, 0.55, 0.3, 0.22, body))
+    const silver = std(0xdfe6f2, { metalness: 0.6, roughness: 0.35 }), jade = std(0x35c48a, { roughness: 0.2, emissive: 0x0c3a28 })
+    arms.forEach((a) => {
+      oval(0.2, black, 0, -0.66, 0, 1, 1, 1, a)
+      add(new THREE.CylinderGeometry(0.215, 0.23, 0.2, 20, 1, true), cloth, 0, -0.34, 0, a)
+      add(new THREE.TorusGeometry(0.23, 0.025, 8, 24), silver, 0, -0.44, 0, a).rotation.x = Math.PI / 2
+    })
+    if (!girl) {
+      // uzun keng to'q ko'k shim, kumush yoqa va nefrit tumor
+      const navy = std(0x222a66, { side: 2, roughness: 0.75 })
+      legs.forEach((l) => {
+        add(new THREE.CylinderGeometry(0.25, 0.32, 0.48, 24, 1, true), navy, 0, -0.2, 0, l)
+        add(new THREE.TorusGeometry(0.31, 0.028, 8, 28), silver, 0, -0.42, 0, l).rotation.x = Math.PI / 2
+      })
+      for (const d of [-1, 1]) add(box(0.09, 0.62, 0.04), silver, d * 0.3, 1.14, 0.65, body).rotation.z = -d * 0.28
+      add(new THREE.TorusGeometry(0.11, 0.04, 12, 24), jade, 0, 1.22, 0.74, body)
+    } else {
+      // qizil-pushti ipak belbog' va uchlari
+      const silk = std(0xc2185b, { roughness: 0.35, metalness: 0.2 })
+      add(new THREE.CylinderGeometry(0.71, 0.74, 0.22, 32, 1, true), silk, 0, 0.82, 0, body).scale.z = 0.95
+      for (const d of [-1, 1]) add(box(0.13, 0.55, 0.04), silk, d * 0.12, 0.5, 0.76, body).rotation.z = d * 0.2
+      oval(0.11, silk, 0, 0.82, 0.71, 1.3, 1, 0.6)
+    }
     const pose = (t, moving, act, k) => {
       body.position.y = moving ? Math.abs(Math.sin(t * 8)) * 0.1 : 0
       body.rotation.set(0, 0, moving ? Math.sin(t * 8) * 0.15 : 0)
@@ -349,15 +376,20 @@ export function createWorld(host) {
       }
       if (act === 'bow') {
         const q = Math.sin(Math.min(k / 1.8, 1) * Math.PI)
-        body.rotation.x = q * 0.65; arms.forEach((a, i) => a.rotation.set(-q * 1.4, 0, (i ? -1 : 1) * q * 0.6))
+        body.rotation.x = q * 0.65; arms.forEach((a, i) => a.rotation.set(-q * 1.4, 0, (i ? -1 : 1) * q * 0.75))
       }
       if (act === 'meditate') {
-        body.position.y = 0.5 + Math.sin(t * 2) * 0.12
+        body.position.y = -0.24 + Math.sin(t * 2) * 0.02
         legs.forEach((l, i) => l.rotation.set(-1.45, (i ? 1 : -1) * 0.8, 0)); arms.forEach((a, i) => a.rotation.set(-0.9, 0, (i ? -1 : 1) * 0.3))
       }
       if (act === 'sit') {
         body.position.y = -0.2
         legs.forEach((l) => l.rotation.set(-1.5, 0, 0)); arms[1].rotation.set(-1.1 - Math.max(0, Math.sin(t * 2)) * 0.9, 0, -0.2)
+      }
+      if (act === 'stance') {
+        body.position.y = -0.14 + Math.sin(t * 3) * 0.03; body.rotation.y = 0.35
+        legs.forEach((l, i) => l.rotation.set(i ? -0.5 : 0.2, 0, (i ? 1 : -1) * 0.55))
+        arms[0].rotation.set(0, 0, -2.6); arms[1].rotation.set(-1.45, 0, 0.15)
       }
       if (act === 'dance') {
         body.position.y = Math.abs(Math.sin(t * 6)) * 0.6; body.rotation.y = Math.sin(t * 3) * 0.6
@@ -370,7 +402,7 @@ export function createWorld(host) {
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
   const zones = addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
-  const npcs = addNpcs({ scene, add, std, glow, ball, cyl, box, ground, colliders: zones.colliders, cloudTex: cloudMat.map })
+  const npcs = { near: () => null, update: () => {} } // qahramonlar vaqtincha o'chirilgan
   const controls = new OrbitControls(camera, renderer.domElement)
   Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 30, maxPolarAngle: 1.45 })
   camera.position.set(0, 6, 15); controls.target.set(0, 1.5, 4)
