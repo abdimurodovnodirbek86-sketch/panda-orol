@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
+import { createBeat } from './music.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -334,6 +335,12 @@ export function createWorld(host) {
     add(new THREE.TorusGeometry(0.09, 0.015, 6, 16, Math.PI), black, 0, 1.73, 0.66, body).rotation.z = Math.PI
     if (girl) { for (let i = 0; i < 5; i++) oval(0.07, cloth, 0.45 + Math.cos(i * 1.26) * 0.09, 2.45 + Math.sin(i * 1.26) * 0.09, 0.2); oval(0.05, gold, 0.45, 2.45, 0.24) }
     else add(new THREE.ConeGeometry(0.55, 0.22, 24), std(0xd9b36a), 0, 1.35, -0.68, body).rotation.x = -1.35
+    // ko'zoynak va keng tabassum (faqat raqsda)
+    const cool = new THREE.Group(); body.add(cool); cool.visible = false
+    const lens = std(0x05050a, { roughness: 0.05, metalness: 0.8 })
+    for (const d of [-1, 1]) { oval(0.15, lens, d * 0.22, 2.0, 0.69, 1.15, 0.75, 0.25, cool); add(box(0.04, 0.04, 0.45), lens, d * 0.41, 2.02, 0.48, cool).rotation.y = -d * 0.35 }
+    add(box(0.16, 0.035, 0.035), lens, 0, 2.03, 0.71, cool)
+    add(new THREE.CircleGeometry(0.11, 20, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x7a1020 }), 0, 1.735, 0.678, cool)
     const limb = (x, y, len, r, parent) => {
       const g = new THREE.Group(); g.position.set(x, y, 0); parent.add(g)
       add(new THREE.CapsuleGeometry(r, len, 6, 12), black, 0, -len / 2, 0, g); return g
@@ -362,7 +369,8 @@ export function createWorld(host) {
       for (const d of [-1, 1]) add(box(0.13, 0.55, 0.04), silk, d * 0.12, 0.5, 0.76, body).rotation.z = d * 0.2
       oval(0.11, silk, 0, 0.82, 0.71, 1.3, 1, 0.6)
     }
-    const pose = (t, moving, act, k) => {
+    const pose = (t, moving, act, k, b = 0) => {
+      body.position.x = 0; cool.visible = act === 'dance'
       body.position.y = moving ? Math.abs(Math.sin(t * 8)) * 0.1 : 0
       body.rotation.set(0, 0, moving ? Math.sin(t * 8) * 0.15 : 0)
       body.scale.y = 1 + Math.sin(t * 2.2) * 0.012
@@ -392,8 +400,23 @@ export function createWorld(host) {
         arms[0].rotation.set(0, 0, -2.6); arms[1].rotation.set(-1.45, 0, 0.15)
       }
       if (act === 'dance') {
-        body.position.y = Math.abs(Math.sin(t * 6)) * 0.6; body.rotation.y = Math.sin(t * 3) * 0.6
-        arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (2.4 + Math.sin(t * 10) * 0.3)))
+        // o'zimizning "Bambuk to'lqini" raqsi: to'lqin, mushtlar va aylanish
+        const bounce = Math.abs(Math.sin(b * Math.PI)), part = Math.floor(b / 8) % 3
+        const sway = Math.sin(b * Math.PI / 2)
+        body.position.y = bounce * 0.18 - 0.06
+        legs.forEach((l, i) => l.rotation.set(0, 0, (i ? 1 : -1) * 0.22))
+        if (part === 0) {
+          body.position.x = sway * 0.25; body.rotation.set(0, 0, -sway * 0.2)
+          arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * (1.6 + Math.sin(b * Math.PI + i * Math.PI) * 0.6)))
+        } else if (part === 1) {
+          body.rotation.set(0.1, sway * 0.5, 0)
+          const up2 = Math.floor(b) % 2
+          arms.forEach((a, i) => a.rotation.set(i === up2 ? -2.6 : -0.5, 0, (i ? 1 : -1) * 0.4))
+          legs[up2].rotation.x = -bounce * 0.6
+        } else {
+          body.rotation.set(0, (b % 8) / 8 * Math.PI * 2, 0)
+          arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * 1.5))
+        }
       }
     }
     return { root, pose }
@@ -465,6 +488,53 @@ export function createWorld(host) {
     }
     return [x, z]
   }
+  const beat = createBeat(), shot = new V(), want3 = new V(), aim = new V()
+  let glowWas = 0, lastBeat = -1
+  const disco = new THREE.PointLight(0xff00ff, 0, 14); scene.add(disco)
+  const sparks = Array.from({ length: 6 }, () => {
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(240), 3))
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.22, transparent: true, fog: false }))
+    m.visible = false; m.frustumCulled = false; scene.add(m)
+    return { m, v: Array.from({ length: 80 }, () => new V().randomDirection().multiplyScalar(rnd(3, 5))), age: 9 }
+  })
+  const show = (t, dt, p) => {
+    sparks.forEach((f) => {
+      f.age += dt; f.m.visible = f.age < 1.6
+      if (!f.m.visible) return
+      const a = f.m.geometry.attributes.position, k = 1 - Math.exp(-f.age * 2)
+      f.v.forEach((v, i) => a.setXYZ(i, v.x * k, v.y * k - f.age * f.age * 0.6, v.z * k))
+      a.needsUpdate = true; f.m.material.opacity = 1 - f.age / 1.6
+    })
+    if (action !== 'dance') {
+      if (beat.on) {
+        beat.stop(); disco.intensity = 0; paper.color.set(0xff5a28).multiplyScalar(1.6); bloom.strength = glowWas
+        controls.enabled = !inside; controls.target.set(p.x, p.y + 1.5, p.z); camera.position.copy(controls.target).add(shot)
+        if (inside) camera.lookAt(controls.target)
+      }
+      return
+    }
+    controls.enabled = false
+    const b = beat.beat(), n = Math.floor(b)
+    if (n !== lastBeat) {
+      lastBeat = n
+      const hue = (n * 0.17) % 1
+      disco.color.setHSL(hue, 1, 0.55); paper.color.setHSL(hue, 1, 0.55).multiplyScalar(1.8)
+      if (n % 2 === 0 && !inside) {
+        const f = sparks[(n / 2) % 6]; f.age = 0
+        f.m.material.color.setHSL(hue, 1, 0.6).multiplyScalar(2)
+        f.m.position.set(p.x + rnd(-9, 9), p.y + rnd(5, 9), p.z + rnd(-9, 2))
+      }
+    }
+    disco.position.set(p.x, p.y + 3.5, p.z + 1); disco.intensity = 12 + 25 * (1 - (b % 1))
+    bloom.strength = 0.5 + 0.35 * (1 - (b % 1))
+    // avtomatik rejissyor: radius, balandlik, nishon balandligi
+    const [r, h, look] = [[9, 4, 1.4], [6, 0.7, 1.7], [4.2, 2.1, 1.9], [11, 6, 1.2]][Math.floor(b / 8) % 4]
+    const yaw = hero.rotation.y, ang = yaw + Math.sin(t * 0.35) * 1.1, close = r < 5
+    const mid = close ? 0 : 0.7, rad = inside ? Math.min(r, 6) : r
+    aim.set(p.x + Math.cos(yaw) * mid, p.y + look, p.z - Math.sin(yaw) * mid)
+    want3.set(aim.x + Math.sin(ang) * rad, p.y + h, aim.z + Math.cos(ang) * rad)
+    camera.position.lerp(want3, 1 - Math.exp(-2.5 * dt)); camera.lookAt(aim)
+  }
   const act = (id) => {
     const p = hero.position
     if (id === 'use') return use()
@@ -474,7 +544,12 @@ export function createWorld(host) {
       fx.push({ m: g, life: 18, up: 1.1 })
     } else if (id === 'heart') {
       for (let i = 0; i < 14; i++) puff(p.x + rnd(-1, 1), p.y + rnd(1.5, 2.8), p.z + rnd(-1, 1), glow(0xff4d86), rnd(0.06, 0.16), 2.5, 1)
-    } else if (!riding && !swinging) { action = id; start = clock.elapsedTime }
+    } else if (!riding && !swinging) {
+      action = id === 'dance' && action === 'dance' ? null : id; start = clock.elapsedTime
+      if (action === 'dance' && !beat.on) {
+        beat.start(); shot.copy(camera.position).sub(controls.target); glowWas = bloom.strength; lastBeat = -1
+      }
+    }
   }
 
   const resize = () => {
@@ -522,13 +597,14 @@ export function createWorld(host) {
     }
     delta.subVectors(p, before); camera.position.add(delta); controls.target.add(delta)
     if (!inside) controls.update(); else camera.lookAt(controls.target)
+    show(t, dt, p)
     sun.position.set(p.x - 18, 20, p.z + 12); sun.target = hero
     zones.update(t, dt)
     npcs.update(t, p)
     if (!inside && (!grassAt || Math.hypot(p.x - grassAt.x, p.z - grassAt.z) > 7)) { grassAt = p.clone(); patches.forEach((f) => f(p.x, p.z)) }
     const now = find()
     if (now !== context) onContext((context = now))
-    me.pose(speed > 4 ? t * 1.45 : t, moving && !riding, action, t - start)
+    me.pose(speed > 4 ? t * 1.45 : t, moving && !riding, action, t - start, beat.beat())
     const q = love.root.position, side = new V(1.5, 0, -0.4).applyAxisAngle(up, hero.rotation.y).add(p)
     const far = !riding && !swinging && Math.hypot(side.x - q.x, side.z - q.z) > 0.15
     if (!swinging) hero.rotation.x = love.root.rotation.x = 0
@@ -542,7 +618,7 @@ export function createWorld(host) {
       if (!inside) [q.x, q.z] = solid(q.x, q.z)
       q.y = inside ? HOME_Y : onBridge(q.x, q.z) || Math.hypot(q.x, q.z) > 124 ? p.y : ground(q.x, q.z)
     }
-    love.pose(t + 0.3, far, far ? null : action, t - start)
+    love.pose(t + 0.3, far, far ? null : action, t - start, beat.beat())
     birds.forEach((b) => {
       const a = t * 0.08 + b.o
       b.g.position.set(Math.cos(a) * b.r, b.y + Math.sin(t + b.o * 9), Math.sin(a) * b.r)
@@ -578,7 +654,7 @@ export function createWorld(host) {
     move: (x, y) => { input.x = x; input.y = y },
     dispose: () => {
       renderer.setAnimationLoop(null); removeEventListener('resize', resize)
-      controls.dispose(); renderer.dispose(); renderer.domElement.remove()
+      beat.stop(); controls.dispose(); renderer.dispose(); renderer.domElement.remove()
     },
   }
 }

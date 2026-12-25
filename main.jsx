@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUp, HandHeart, Flower2, Music, Heart, Flame, Sun, Moon } from 'lucide-react'
+import { ArrowUp, HandHeart, Flower2, Music, Heart, Flame, Sun, Moon, Swords, Eye } from 'lucide-react'
 import { createWorld } from './scene.js'
 import { ZONES, HOUSES } from './world.js'
 import './style.css'
 
 const ACTIONS = [
-  ['jump', ArrowUp, 'Sakrash'], ['bow', HandHeart, 'Ta’zim'], ['meditate', Flower2, 'Meditatsiya'],
+  ['jump', ArrowUp, 'Tepki'], ['stance', Swords, 'Jang'], ['bow', HandHeart, 'Ta’zim'], ['meditate', Flower2, 'Meditatsiya'],
   ['dance', Music, 'Raqs'], ['heart', Heart, 'Yurak'], ['lantern', Flame, 'Fonus'],
 ]
 
@@ -35,6 +35,18 @@ function App() {
   const [me, setMe] = useState({ x: 0, z: 4, a: 0 })
   const [full, setFull] = useState(false)
   const [fade, setFade] = useState(false)
+  const [clean, setClean] = useState(false)
+  const tap = useRef(0)
+  const hide = (v) => {
+    const tg = window.Telegram?.WebApp
+    try { v ? tg?.requestFullscreen?.() : tg?.exitFullscreen?.() } catch {}
+    setClean(v)
+  }
+  const doubleTap = () => {
+    if (!clean) return
+    if (Date.now() - tap.current < 350) hide(false)
+    tap.current = Date.now()
+  }
   const [talk, setTalk] = useState(null)
   useEffect(() => {
     const id = setInterval(() => world.current && setMe(world.current.where()), 150)
@@ -68,7 +80,9 @@ function App() {
   const stop = () => { setKnob({ x: 0, y: 0 }); world.current.move(0, 0) }
 
   return (
-    <div className="relative h-full w-full">
+    <div className={`relative h-full w-full ${clean ? 'clean' : ''}`} onPointerUp={doubleTap}>
+      <style>{'.clean .glass{display:none!important}'}</style>
+      <button aria-label="Ekranni tozalash" onClick={() => hide(true)} className="glass absolute right-16 top-3 grid h-11 w-11 place-items-center rounded-full"><Eye size={20} /></button>
       <div ref={host} className="absolute inset-0" />
       <header className="absolute inset-x-3 top-3 flex items-center justify-between">
         <h1 className="glass rounded-2xl px-4 py-2 text-sm font-semibold">Sevishganlar oroli</h1>
