@@ -5,6 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
+import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y } from './world.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -15,8 +16,10 @@ const ground = (x, z) => {
   const hills = (Math.sin(x * 0.55) * Math.cos(z * 0.45) + Math.sin((x + z) * 1.3) * 0.2) * 0.7
   const r = Math.hypot(x, z)
   let h = hills * smooth(r, 5, 11)
-  h = THREE.MathUtils.lerp(h, 0.1, smooth(r, 12, 15.5))
-  h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 16, 23))
+  h = THREE.MathUtils.lerp(h, 0.1, smooth(r, 25, 28))
+  for (const [a, b] of [ONSEN, TEA]) h *= smooth(Math.hypot(x - a, z - b), 4, 7)
+  h += 3 * (1 - smooth(Math.hypot(x - 15, z + 13), 3.5, 9))
+  h = THREE.MathUtils.lerp(h, -2.6, smooth(r, 29, 36))
   return THREE.MathUtils.lerp(-0.9, h, smooth(lakeDist(x, z), LAKE.r - 1, LAKE.r + 1))
 }
 const bridgeY = (x) => 0.15 + Math.cos(((x - LAKE.x) / 5.3) * Math.PI / 2) * 1.1
@@ -61,12 +64,12 @@ export function createWorld(host) {
   scene.add(hemi, sun)
 
   // yer, sohil va cheksiz dengiz
-  const land = new THREE.RingGeometry(0.01, 25, 128, 64).rotateX(-Math.PI / 2)
+  const land = new THREE.RingGeometry(0.01, 38, 160, 90).rotateX(-Math.PI / 2)
   const pos = land.attributes.position, cols = [], c = new THREE.Color()
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z)
     pos.setY(i, ground(x, z))
-    c.set(r > 15.5 + Math.sin(x + z) * 0.5 ? 0xe8cf98 : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.04, 0.04))
+    c.set(r > 28.5 + Math.sin(x + z) * 0.5 ? 0xe8cf98 : lakeDist(x, z) < LAKE.r + 0.6 ? 0x9a8a62 : 0x5f8f3a).offsetHSL(rnd(-0.02, 0.02), 0, rnd(-0.04, 0.04))
     cols.push(c.r, c.g, c.b)
   }
   land.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
@@ -79,17 +82,17 @@ export function createWorld(host) {
       float d=length(w.xz), a=atan(w.z,w.x);
       float wave=sin(w.x*.9+t+sin(w.z*.5))*sin(w.z*1.1-t*.8);
       vec3 v=normalize(cameraPosition-w); float f=pow(1.-max(v.y,0.),4.);
-      vec3 c=mix(vec3(.01,.3,.36),vec3(.08,.55,.55),smoothstep(30.,18.,d));
+      vec3 c=mix(vec3(.01,.3,.36),vec3(.08,.55,.55),smoothstep(46.,30.,d));
       c=mix(c,mid,f*.6)+vec3(1.,.85,.6)*smoothstep(.8,1.,wave)*.25;
-      float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(22.5,19.8,d);
-      foam=max(foam,smoothstep(20.2+sin(a*9.+t)*.3,19.4,d));
+      float foam=smoothstep(.55,1.,sin(d*3.5+t*2.+sin(a*14.)))*smoothstep(35.5,32.8,d);
+      foam=max(foam,smoothstep(33.2+sin(a*9.+t)*.3,32.4,d));
       c=mix(c,vec3(.9,.95,.95),foam);
       c=mix(c,low,smoothstep(70.,260.,d));
       gl_FragColor=vec4(c,.93); }`,
   })
   add(new THREE.CircleGeometry(295, 96).rotateX(-Math.PI / 2), sea, 0, -1.2, 0).castShadow = false
   for (let i = 0; i < 46; i++) {
-    const a = rnd(0, 6.3), r = rnd(17.8, 20.5)
+    const a = rnd(0, 6.3), r = rnd(30.5, 33.5)
     const m = add(new THREE.DodecahedronGeometry(rnd(0.3, 1.1), 0), std(0x8d8288, { flatShading: true }), Math.cos(a) * r, -0.9, Math.sin(a) * r)
     m.scale.y = 0.65; m.rotation.set(rnd(0, 3), rnd(0, 3), 0)
   }
@@ -108,16 +111,16 @@ export function createWorld(host) {
     const m = new THREE.InstancedMesh(geo, mat, n)
     for (let i = 0; i < n; i++) {
       let x, z
-      do { x = rnd(-15, 15); z = rnd(-15, 15) }
-      while (Math.hypot(x, z) > 15 || lakeDist(x, z) < LAKE.r + 0.4 || Math.abs(x - Math.sin(z * 0.45)) < 1)
+      do { x = rnd(-27, 27); z = rnd(-27, 27) }
+      while (Math.hypot(x, z) > 27 || Math.hypot(x - ONSEN[0], z - ONSEN[1]) < 4 || Math.hypot(x - TEA[0], z - TEA[1]) < 4 || lakeDist(x, z) < LAKE.r + 0.4 || Math.abs(x - Math.sin(z * 0.45)) < 1)
       dummy.position.set(x, ground(x, z) + lift, z)
       dummy.rotation.y = rnd(0, 6.3); dummy.scale.setScalar(rnd(0.6, 1.4)); dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, c.set(colors[i % colors.length]))
     }
     m.receiveShadow = true; scene.add(m)
   }
-  scatter(new THREE.ConeGeometry(0.05, 0.45, 3).translate(0, 0.22, 0), sway(std(0xffffff)), 4500, [0x6fae3f, 0x8cc44a, 0x4f8f38], 0)
-  scatter(new THREE.IcosahedronGeometry(0.08, 0), std(0xffffff, { emissive: 0x332222 }), 500, [0xff7fa8, 0xffe066, 0xffffff, 0xb48cff], 0.25)
+  scatter(new THREE.ConeGeometry(0.05, 0.45, 3).translate(0, 0.22, 0), sway(std(0xffffff)), 10000, [0x6fae3f, 0x8cc44a, 0x4f8f38], 0)
+  scatter(new THREE.IcosahedronGeometry(0.08, 0), std(0xffffff, { emissive: 0x332222 }), 1200, [0xff7fa8, 0xffe066, 0xffffff, 0xb48cff], 0.25)
   scatter(new THREE.DodecahedronGeometry(0.18, 0), std(0xffffff, { flatShading: true }), 90, [0x8f8792, 0xaaa0a8], 0.05)
 
   // ko'l suvi
@@ -213,10 +216,11 @@ export function createWorld(host) {
       branch(to, dir.clone().add(new V(rnd(-0.9, 0.9), rnd(-0.2, 0.7), rnd(-0.9, 0.9))).normalize(), len * 0.74, r * 0.62, depth - 1)
   }
   branch(new V(8, ground(8, -5) - 0.2, -5), new V(-0.1, 1, 0.05).normalize(), 3, 0.65, 3)
+  branch(new V(15, ground(15, -13) - 0.2, -13), new V(0.05, 1, 0).normalize(), 3.6, 0.85, 3)
   const petalGeo = new THREE.CircleGeometry(0.13, 5)
   const petalMat = std(0xffffff, { side: 2, emissive: 0x662538 })
-  const leaves = new THREE.InstancedMesh(petalGeo, petalMat, 3500)
-  for (let i = 0; i < 3500; i++) {
+  const leaves = new THREE.InstancedMesh(petalGeo, petalMat, 6500)
+  for (let i = 0; i < 6500; i++) {
     dummy.position.copy(tips[i % tips.length]).add(new V().randomDirection().multiplyScalar(rnd(0, 1.1)))
     dummy.rotation.set(rnd(0, 6), rnd(0, 6), 0); dummy.scale.setScalar(rnd(0.8, 1.5)); dummy.updateMatrix()
     leaves.setMatrixAt(i, dummy.matrix); leaves.setColorAt(i, c.set([0xff8fb8, 0xffb7d0, 0xffd9e6][i % 3]))
@@ -249,9 +253,9 @@ export function createWorld(host) {
   }
   scene.add(pines)
   const wingGeo = new THREE.BufferGeometry().setFromPoints([new V(0, 0, 0.3), new V(1.2, 0, -0.2), new V(0, 0, -0.1)])
-  const birds = Array.from({ length: 9 }, (_, i) => {
+  const birds = Array.from({ length: 18 }, (_, i) => {
     const g = new THREE.Group(); scene.add(g)
-    const wings = [1, -1].map((d) => { const m = new THREE.Mesh(wingGeo, new THREE.MeshBasicMaterial({ color: 0x2a2038, side: 2 })); m.scale.x = d; g.add(m); return m })
+    const wings = [1, -1].map((d) => { const m = new THREE.Mesh(wingGeo, new THREE.MeshBasicMaterial({ color: 0xf6f1ea, side: 2 })); m.scale.x = d; g.add(m); return m })
     return { g, wings, r: 32 + i * 1.8, o: i * 0.16, y: 16 + (i % 3) * 1.5 }
   })
   const cv = document.createElement('canvas'); cv.width = cv.height = 64
@@ -335,6 +339,10 @@ export function createWorld(host) {
         body.position.y = 0.5 + Math.sin(t * 2) * 0.12
         legs.forEach((l, i) => l.rotation.set(-1.45, (i ? 1 : -1) * 0.8, 0)); arms.forEach((a, i) => a.rotation.set(-0.9, 0, (i ? -1 : 1) * 0.3))
       }
+      if (act === 'sit') {
+        body.position.y = -0.2
+        legs.forEach((l) => l.rotation.set(-1.5, 0, 0)); arms[1].rotation.set(-1.1 - Math.max(0, Math.sin(t * 2)) * 0.9, 0, -0.2)
+      }
       if (act === 'dance') {
         body.position.y = Math.abs(Math.sin(t * 6)) * 0.6; body.rotation.y = Math.sin(t * 3) * 0.6
         arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (2.4 + Math.sin(t * 10) * 0.3)))
@@ -345,8 +353,9 @@ export function createWorld(host) {
   const me = panda(false), love = panda(true), hero = me.root
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
+  const zones = addZones({ scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
   const controls = new OrbitControls(camera, renderer.domElement)
-  Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 22, maxPolarAngle: 1.45 })
+  Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 6, maxDistance: 30, maxPolarAngle: 1.45 })
   camera.position.set(0, 6, 15); controls.target.set(0, 1.5, 4)
 
   const composer = new EffectComposer(renderer)
@@ -369,14 +378,36 @@ export function createWorld(host) {
     const m = add(ball(size, 8), mat, x, y, z); m.castShadow = false
     fx.push({ m, life, up })
   }
+  let inside = false, riding = false, context = '', onContext = () => {}
+  const near = ([x, z], d) => Math.hypot(hero.position.x - x, hero.position.z - z) < d
+  const find = () => {
+    const p = hero.position
+    if (riding) return 'Qayiqdan tushish'
+    if (inside) return p.z > 3 ? 'Uydan chiqish' : Math.hypot(p.x, p.z) < 2.8 ? 'Choy ichish' : ''
+    return near(DOOR, 1.8) ? 'Uyga kirish' : near(TEA, 2.8) ? 'Choy ichish' : near(PIER, 3.5) ? 'Qayiqqa minish' : ''
+  }
+  const teleport = (x, y, z) => {
+    const d = new V(x, y, z).sub(hero.position)
+    hero.position.add(d); love.root.position.set(x + 1.3, y, z); camera.position.add(d); controls.target.add(d)
+  }
+  const use = () => {
+    const c = find()
+    if (c === 'Uyga kirish') { inside = true; controls.enabled = false; teleport(0, HOME_Y, 3); camera.position.set(0, HOME_Y + 9, 13); controls.target.set(0, HOME_Y + 1, -0.5) }
+    if (c === 'Uydan chiqish') { inside = false; controls.enabled = true; teleport(0, 0, -4.8); camera.position.set(0, 6, 8); controls.target.set(0, 1.5, -4.8) }
+    if (c === 'Choy ichish') { action = 'sit'; start = clock.elapsedTime; hero.rotation.y = Math.atan2((inside ? 0 : TEA[0]) - hero.position.x, (inside ? 0 : TEA[1]) - hero.position.z) }
+    if (c === 'Qayiqqa minish') { riding = true; action = 'sit' }
+    if (c === 'Qayiqdan tushish') { riding = false; action = null; teleport(0, 0.25, 33) }
+  }
   const act = (id) => {
     const p = hero.position
+    if (id === 'use') return use()
+    if (riding) action = 'sit'
     if (id === 'lantern') {
       const g = lantern(scene, p.y + 2.3); g.position.x = p.x; g.position.z = p.z
       fx.push({ m: g, life: 18, up: 1.1 })
     } else if (id === 'heart') {
       for (let i = 0; i < 14; i++) puff(p.x + rnd(-1, 1), p.y + rnd(1.5, 2.8), p.z + rnd(-1, 1), glow(0xff4d86), rnd(0.06, 0.16), 2.5, 1)
-    } else { action = id; start = clock.elapsedTime }
+    } else if (!riding) { action = id; start = clock.elapsedTime }
   }
 
   const resize = () => {
@@ -387,32 +418,56 @@ export function createWorld(host) {
   addEventListener('resize', resize); resize()
 
   const dustMat = std(0xffd0dc, { transparent: true, opacity: 0.7 })
-  const before = new V(), delta = new V(), up = new V(0, 1, 0)
+  const vel = new V(), before = new V(), delta = new V(), up = new V(0, 1, 0)
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05), t = (time.value = clock.elapsedTime)
-    const p = hero.position, moving = Math.hypot(input.x, input.y) > 0.1
+    const p = hero.position, mag = Math.min(1, Math.hypot(input.x, input.y)), moving = mag > 0.1
+    const speed = !moving ? 0 : riding ? 6 : mag > 0.75 ? 7.5 : 3.2
     before.copy(p)
+    const want = new V(input.x, 0, input.y).normalize().applyAxisAngle(up, inside ? 0 : controls.getAzimuthalAngle()).multiplyScalar(speed)
+    vel.lerp(want, 1 - Math.exp(-8 * dt))
     if (moving) {
-      action = null
-      const d = new V(input.x, 0, input.y).applyAxisAngle(up, controls.getAzimuthalAngle())
-      const nx = p.x + d.x * 4.5 * dt, nz = p.z + d.z * 4.5 * dt
-      const wet = lakeDist(nx, nz) < LAKE.r && !onBridge(nx, nz)
-      const temple = Math.abs(nx) < 2.8 && Math.abs(nz + 9) < 2.8
-      if (!wet && !temple && Math.hypot(nx, nz) < 17) { p.x = nx; p.z = nz }
-      hero.rotation.y = Math.atan2(d.x, d.z)
-      if ((dust -= dt) < 0) { dust = 0.12; puff(p.x - d.x * 0.5, p.y + 0.15, p.z - d.z * 0.5, dustMat, 0.07, 0.7, 0.5) }
+      if (!riding) action = null
+      const turn = Math.atan2(want.x, want.z) - hero.rotation.y
+      hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12)
+      if (speed > 4 && !riding && (dust -= dt) < 0) { dust = 0.12; puff(p.x, p.y + 0.15, p.z, dustMat, 0.07, 0.7, 0.5) }
     }
-    p.y = onBridge(p.x, p.z) ? bridgeY(p.x) + 0.06 : ground(p.x, p.z)
-    delta.subVectors(p, before); camera.position.add(delta); controls.target.add(delta); controls.update()
-
-    me.pose(t, moving, action, t - start)
-    const q = love.root.position, side = new V(1.7, 0, -0.3).applyAxisAngle(up, hero.rotation.y).add(p)
-    const far = Math.hypot(side.x - q.x, side.z - q.z) > 0.15
-    if (far) {
-      love.root.rotation.y = Math.atan2(side.x - q.x, side.z - q.z)
-      q.x += (side.x - q.x) * dt * 3; q.z += (side.z - q.z) * dt * 3
-    } else love.root.rotation.y = hero.rotation.y
-    q.y = onBridge(q.x, q.z) ? bridgeY(q.x) + 0.06 : ground(q.x, q.z)
+    let nx = p.x + vel.x * dt, nz = p.z + vel.z * dt
+    const boat = zones.boat
+    if (riding) {
+      const r = Math.hypot(nx, nz), k = THREE.MathUtils.clamp(r, 36, 52) / r
+      p.set(nx * k, -0.9 + Math.sin(t * 2) * 0.07, nz * k)
+      boat.position.set(p.x, p.y - 0.15, p.z); boat.rotation.y = hero.rotation.y
+    } else if (inside) {
+      if (Math.hypot(nx, nz) < 1.2) { const k = 1.2 / Math.hypot(nx, nz); nx *= k; nz *= k }
+      p.set(THREE.MathUtils.clamp(nx, -5.4, 5.4), HOME_Y, THREE.MathUtils.clamp(nz, -4.3, 4.6))
+    } else {
+      for (const [cx, cz, cr] of zones.colliders) {
+        const d = Math.hypot(nx - cx, nz - cz)
+        if (d < cr + 0.5 && d > 0) { nx = cx + (nx - cx) / d * (cr + 0.5); nz = cz + (nz - cz) / d * (cr + 0.5) }
+      }
+      const pier = (x, z) => Math.abs(x) < 1 && z > 27 && z < 37.3
+      const ok = pier(nx, nz) || (Math.hypot(nx, nz) < 29.5 && (lakeDist(nx, nz) > LAKE.r || onBridge(nx, nz)))
+      if (ok) { p.x = nx; p.z = nz }
+      p.y = pier(p.x, p.z) ? 0.22 : onBridge(p.x, p.z) ? bridgeY(p.x) + 0.06 : ground(p.x, p.z)
+    }
+    delta.subVectors(p, before); camera.position.add(delta); controls.target.add(delta)
+    if (!inside) controls.update(); else camera.lookAt(controls.target)
+    sun.position.set(p.x - 18, 20, p.z + 12); sun.target = hero
+    zones.update(t, dt)
+    const now = find()
+    if (now !== context) onContext((context = now))
+    me.pose(speed > 4 ? t * 1.45 : t, moving && !riding, action, t - start)
+    const q = love.root.position, side = new V(1.5, 0, -0.4).applyAxisAngle(up, hero.rotation.y).add(p)
+    const far = !riding && Math.hypot(side.x - q.x, side.z - q.z) > 0.15
+    if (riding) { q.set(0, 0, -1.1).applyAxisAngle(up, hero.rotation.y).add(p); love.root.rotation.y = hero.rotation.y }
+    else {
+      if (far) {
+        love.root.rotation.y = Math.atan2(side.x - q.x, side.z - q.z)
+        q.x += (side.x - q.x) * Math.min(1, dt * 4); q.z += (side.z - q.z) * Math.min(1, dt * 4)
+      } else love.root.rotation.y = hero.rotation.y
+      q.y = inside ? HOME_Y : onBridge(q.x, q.z) || Math.hypot(q.x, q.z) > 29 ? p.y : ground(q.x, q.z)
+    }
     love.pose(t + 0.3, far, far ? null : action, t - start)
     birds.forEach((b) => {
       const a = t * 0.08 + b.o
@@ -438,6 +493,7 @@ export function createWorld(host) {
 
   return {
     act, setNight,
+    onContext: (f) => (onContext = f),
     move: (x, y) => { input.x = x; input.y = y },
     dispose: () => {
       renderer.setAnimationLoop(null); removeEventListener('resize', resize)

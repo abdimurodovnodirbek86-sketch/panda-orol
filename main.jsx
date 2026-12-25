@@ -12,12 +12,14 @@ const ACTIONS = [
 function App() {
   const host = useRef(), world = useRef()
   const [night, setNight] = useState(false)
+  const [context, setContext] = useState('')
   const [knob, setKnob] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp
     tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.()
     world.current = createWorld(host.current)
+    world.current.onContext(setContext)
     return () => world.current.dispose()
   }, [])
 
@@ -42,6 +44,9 @@ function App() {
           {night ? <Sun size={20} /> : <Moon size={20} />}
         </button>
       </header>
+      {context && (
+        <button onClick={() => world.current.act('use')} className="glass absolute bottom-60 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-6 py-3 text-base font-semibold">{context}</button>
+      )}
       <div className="glass absolute bottom-8 left-5 h-28 w-28 touch-none rounded-full"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e) }}
         onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
@@ -51,7 +56,7 @@ function App() {
       <div className="absolute bottom-6 right-3 grid grid-cols-2 gap-2">
         {ACTIONS.map(([id, Icon, label]) => (
           <button key={id} aria-label={label} onClick={() => world.current.act(id)}
-            className="glass grid h-13 w-13 place-items-center rounded-full active:scale-90"><Icon size={22} /></button>
+            className="glass flex h-16 w-16 flex-col items-center justify-center rounded-2xl active:scale-90"><Icon size={22} /><span className="text-[9px]">{label}</span></button>
         ))}
       </div>
     </div>
