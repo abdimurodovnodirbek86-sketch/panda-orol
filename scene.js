@@ -9,6 +9,7 @@ import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSE
 import { createBeat } from './music.js'
 import { createStage, STAGE } from './stage.js'
 import { createHero } from './hero.js'
+import { createShow } from './show.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -399,6 +400,7 @@ export function createWorld(host) {
         body.position.y = -0.2
         legs.forEach((l) => l.rotation.set(-1.5, 0, 0)); arms[1].rotation.set(-1.1 - Math.max(0, Math.sin(t * 2)) * 0.9, 0, -0.2)
       }
+      if (act === 'lift') { arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * 2.75)) }
       if (act === 'stance') {
         body.position.y = -0.14 + Math.sin(t * 3) * 0.03; body.rotation.y = 0.35
         legs.forEach((l, i) => l.rotation.set(i ? -0.5 : 0.2, 0, (i ? 1 : -1) * 0.55))
@@ -544,6 +546,20 @@ export function createWorld(host) {
     want3.set(aim.x + Math.sin(ang) * rad, p.y + h, aim.z + Math.cos(ang) * rad)
     camera.position.lerp(want3, 1 - Math.exp(-2.5 * dt)); camera.lookAt(aim)
   }
+  const director = createShow({ scene, camera, hero, love: love.root, me, mate: love, beat, stage: STAGE })
+  let viralOn = false
+  const viral = (v) => {
+    if (v === viralOn) return
+    viralOn = v
+    if (!v) { director.stop(); action = null; return }
+    if (inside) controls.enabled = true
+    inside = riding = swinging = false; zones.swing.rotation.x = 0; vel.set(0, 0, 0)
+    teleport(STAGE[0], 0.5, STAGE[1]); controls.target.set(STAGE[0], 2, STAGE[1]); camera.position.set(STAGE[0], 5, STAGE[1] + 12)
+    hero.rotation.set(0, 0, 0); action = 'dance'; start = clock.elapsedTime
+    if (beat.on) beat.stop()
+    beat.start(); shot.copy(camera.position).sub(controls.target); glowWas = bloom.strength; lastBeat = -1
+    director.start()
+  }
   const act = (id) => {
     const p = hero.position
     if (id === 'use') return use()
@@ -649,11 +665,13 @@ export function createWorld(host) {
     flames.forEach((l, i) => (l.intensity = l.userData.base * (1 + Math.sin(t * 13 + i * 2) * 0.12)))
     flies.position.y = Math.sin(t * 0.7) * 0.3; flies.rotation.y = t * 0.02
     clouds.forEach((s, i) => (s.position.x += Math.sin(t * 0.05 + i) * dt * 0.4))
+    director.update(t)
     composer.render()
   })
 
   return {
-    act, setNight,
+    act, setNight, viral,
+    music: (v) => (beat.music = v),
     onTalk: (f) => (onTalk = f),
     where: () => ({ x: hero.position.x, z: hero.position.z, a: hero.rotation.y, inside }),
     travel: (x, z) => {

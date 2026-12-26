@@ -19,15 +19,25 @@ export function createBeat() {
   const tick = () => {
     while (t0 + step * SPB / 2 < ctx.currentTime + 0.15) {
       const at = t0 + step * SPB / 2
+      if (api.music) {
       if (step % 2 === 0) { tone(at, 150, 40, 0.3, 0.9); if (step % 4 === 2) noise(at, 0.15, 0.35, 1500) }
       else { noise(at, 0.05, 0.25, 7000); const f = BASS[Math.floor(step / 8) % 4]; tone(at, f, f, 0.18, 0.25, 'sawtooth') }
       const n = LEAD[step % 16]
       if (n) tone(at, n, n, 0.16, 0.09, 'square')
+      }
       step++
     }
   }
   const api = {
     on: false,
+    music: false,
+    sfx(kind) {
+      if (!api.on) return
+      const at = ctx.currentTime
+      if (kind === 'boom') { tone(at, 120, 28, 0.9, 1); noise(at, 0.3, 0.3, 200) }
+      if (kind === 'cheer') { noise(at, 1.6, 0.18, 900); noise(at + 0.2, 1.3, 0.12, 1800) }
+      if (kind === 'firework') { tone(at, 300, 1500, 0.35, 0.15, 'triangle'); noise(at + 0.35, 0.8, 0.4, 2500) }
+    },
     start() {
       ctx ||= new (window.AudioContext || window.webkitAudioContext)()
       ctx.resume(); out = ctx.createGain(); out.gain.value = 0.6; out.connect(ctx.destination)

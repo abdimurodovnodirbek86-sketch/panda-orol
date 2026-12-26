@@ -54,6 +54,7 @@ export function createHero({ scene, add, std, glow }) {
   const lens = std(0x020204, { roughness: 0.05, metalness: 0.9 })
   for (const d of [-1, 1]) { block(0.19, 0.11, 0.04, lens, d * 0.125, 0, 0.36, glasses); block(0.03, 0.025, 0.3, lens, d * 0.33, 0.02, 0.18, glasses).rotation.y = d * 0.35 }
   block(0.08, 0.025, 0.03, lens, 0, 0.03, 0.37, glasses); glasses.visible = false
+  const mouth = add(new THREE.CircleGeometry(0.075, 20, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x5a0f14 }), 0, -0.135, 0.343, head)
 
   // yelka, tirsak, son
   const arms = [-1, 1].map((d) => {
@@ -76,7 +77,10 @@ export function createHero({ scene, add, std, glow }) {
   const pose = (t, moving, act, k, b = 0) => {
     const s = Math.sin(t * 8)
     body.position.set(0, moving ? Math.abs(s) * 0.08 : 0, 0); body.rotation.set(0, 0, 0); upper.rotation.set(Math.sin(t * 2.2) * 0.012, 0, 0); head.rotation.set(0, 0, 0)
-    glasses.visible = act === 'dance'
+    glasses.visible = act === 'dance' || !!root.userData.cool
+    const fly = root.userData.fly || 0
+    glasses.position.set(fly * 1.5, 0.04 + fly * 1.2, fly * 2.5); glasses.rotation.z = fly * 6
+    mouth.visible = glasses.visible; mouth.scale.y = 0.6 + Math.abs(Math.sin(b * Math.PI)) * 0.8
     const arm = (i, x, z = 0, e = -0.15) => { const a = arms[i], d = i ? 1 : -1; a.shoulder.rotation.set(x, 0, d * z); a.elbow.rotation.x = e }
     const leg = (i, x, n = 0, z = 0) => { legs[i].hip.rotation.set(x, 0, (i ? 1 : -1) * z); legs[i].knee.rotation.x = n }
     for (let i = 0; i < 2; i++) {
@@ -88,6 +92,7 @@ export function createHero({ scene, add, std, glow }) {
       body.position.y = q * 1.8; upper.rotation.x = -q * 0.3
       leg(1, -q * 1.6); leg(0, q * 0.3, q * 1.7); arm(0, -q, 1.1, -q); arm(1, q * 0.7, 1.1, -q)
     }
+    if (act === 'fly') { arm(0, 0, 2.8); arm(1, 0, 2.8); leg(0, 0.2, 0.2, 0.3); leg(1, -0.2, 0.2, 0.3) }
     if (act === 'stance') {
       body.position.y = -0.16; body.rotation.y = 0.35
       leg(0, -0.5, 0.8, 0.4); leg(1, -0.2, 0.6, 0.4); arm(0, -0.3, 2.3, -0.8); arm(1, -1.4, -0.1, -0.2)
