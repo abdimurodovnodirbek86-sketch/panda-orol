@@ -41,6 +41,7 @@ function App() {
   const [talk, setTalk] = useState(null)
   const [clean, setClean] = useState(false)
   const [music, setMusic] = useState(false)
+  const [sub, setSub] = useState(null)
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp
@@ -80,7 +81,7 @@ function App() {
   const doubleTap = () => {
     if (!clean) return
     const now = Date.now()
-    if (now - tap.current < 350) { world.current.viral(false); stopDance(); setClean(false); tap.current = 0 } else tap.current = now
+    if (now - tap.current < 350) { world.current.viral(false); world.current.episode(false); world.current.setNight(night); setSub(null); stopDance(); setClean(false); tap.current = 0 } else tap.current = now
   }
 
   const move = (e) => {
@@ -130,6 +131,11 @@ function App() {
             {music ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
 
+          <button className="glass absolute left-2 top-40 flex h-[42px] items-center gap-2 rounded-full px-4 text-sm font-bold"
+            onClick={() => { stopDance(); setFull(false); setTalk(null); tap.current = 0; setClean(true); fullscreen(); world.current.episode(true, setSub) }}>
+            <Play size={16} />1-qismni boshlash
+          </button>
+
           {context && (
             <button onClick={use} className="glass absolute bottom-52 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-2 text-sm">{context}</button>
           )}
@@ -148,6 +154,14 @@ function App() {
           </div>
         </div>
       )}
+
+      {clean && sub && (
+        <div key={sub.a} className="film pointer-events-none absolute inset-x-6 bottom-[22%] text-center text-white">
+          <p className="font-serif text-xl italic">{sub.a}</p>
+          {sub.b && <p className="mt-3 text-lg font-bold text-amber-200">{sub.b}</p>}
+        </div>
+      )}
+      <style>{'.film{animation:in .5s ease both;text-shadow:0 2px 8px #000,0 0 3px #000}@keyframes in{from{opacity:0;transform:translateY(8px)}}'}</style>
 
       {full && !clean && (
         <div className="glass absolute inset-3 z-10 flex flex-col items-center justify-center gap-2 rounded-3xl p-3">
