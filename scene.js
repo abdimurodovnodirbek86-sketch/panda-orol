@@ -10,7 +10,7 @@ import { createBeat } from './music.js'
 import { createStage, STAGE } from './stage.js'
 import { createHero } from './hero.js'
 import { createShow } from './show.js'
-import { createEpisode } from './episode.js'
+import { createEpisode } from './dragon.js'
 import { createCinema } from './cinema.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
@@ -569,7 +569,7 @@ export function createWorld(host) {
     director.start(); renderer.compile(scene, camera)
   }
   const kid = panda(false); kid.root.visible = false
-  const film = createEpisode({ scene, camera, hero: me, kid, beat })
+  const film = createEpisode({ scene, camera, hero: me })
   const sound = createCinema()
   const episode = (v, cb) => {
     if (!v) {
@@ -692,7 +692,7 @@ export function createWorld(host) {
     clouds.forEach((s, i) => (s.position.x += Math.sin(t * 0.05 + i) * dt * 0.4))
     director.update(t)
     film.update(t)
-    if (film.on) bloom.strength = 0.2
+    if (film.on) bloom.strength = 0.3
     composer.render()
   })
 

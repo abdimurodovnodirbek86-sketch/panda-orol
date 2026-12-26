@@ -1,33 +1,34 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-const faceTexture = () => {
+const faceTexture = (young) => {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512
   const g = cv.getContext('2d'); g.scale(2, 2)
   const oval = (x, y, rx, ry, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() }
   const curve = (pts, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(pts[0], pts[1]); g.quadraticCurveTo(...pts.slice(2)); g.stroke() }
   g.fillStyle = '#e8b58c'; g.fillRect(0, 0, 512, 256)
-  // qisqa soqol
+  if (!young) {
   g.fillStyle = '#6a4128'; g.beginPath(); g.moveTo(188, 150); g.quadraticCurveTo(196, 262, 256, 262); g.quadraticCurveTo(316, 262, 324, 150)
   g.quadraticCurveTo(306, 205, 286, 188); g.quadraticCurveTo(256, 170, 226, 188); g.quadraticCurveTo(206, 205, 188, 150); g.fill()
   oval(256, 197, 25, 15, '#e8b58c')
+  }
   for (const d of [-1, 1]) {
     const x = 256 + d * 36
     oval(x, 112, 17, 11, '#fff'); oval(x, 112, 9, 10, '#6fa8c9'); oval(x, 112, 4, 5, '#14100e'); oval(x + 3, 108, 2.5, 2.5, '#fff')
     curve([x - 17, 103, x, 94, x + 17, 103], '#3a2418', 4)
     curve([x - d * 18, 91, x, 80, x + d * 20, 89], '#4a2c1a', 9)
-    curve([256, 167, 256 + d * 22, 162, 256 + d * 44, 184], '#54311c', 11)
+    if (!young) curve([256, 167, 256 + d * 22, 162, 256 + d * 44, 184], '#54311c', 11)
   }
   curve([256, 118, 244, 148, 260, 152], '#c48a66', 5)
   curve([239, 193, 256, 205, 273, 193], '#7a2f28', 5)
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
 }
 
-export function createHero({ scene, add, std, glow }) {
+export function createHero({ scene, add, std, glow, young = false, look = {} }) {
   const root = new THREE.Group(), body = new THREE.Group(), upper = new THREE.Group()
   root.add(body); scene.add(root); upper.position.y = 1.05; body.add(upper)
-  const suit = std(0x15151a, { roughness: 0.55 }), lapel = std(0x2b2b33, { roughness: 0.35 }), shirt = std(0xffffff)
-  const skin = std(0xe8b58c), hair = std(0x3b2215, { roughness: 0.9 }), shoe = std(0x07070a, { roughness: 0.15, metalness: 0.4 })
+  const suit = std(look.suit ?? 0x15151a, { roughness: 0.55 }), lapel = std(look.lapel ?? 0x2b2b33, { roughness: 0.35 }), shirt = std(0xffffff)
+  const skin = std(0xe8b58c), hair = std(look.hair ?? 0x3b2215, { roughness: 0.9 }), shoe = std(0x07070a, { roughness: 0.15, metalness: 0.4 })
   const block = (w, h, d, mat, x, y, z, parent) => add(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), mat, x, y, z, parent)
   const joint = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g }
   const flat = (pts, mat, z) => add(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))), mat, 0, 0, z, upper)
@@ -44,7 +45,7 @@ export function createHero({ scene, add, std, glow }) {
 
   // silindr bosh va kalta soch
   const head = joint(upper, 0, 1.23)
-  add(new THREE.CylinderGeometry(0.34, 0.34, 0.56, 48, 1, true, -Math.PI), std(0xffffff, { map: faceTexture() }), 0, 0, 0, head)
+  add(new THREE.CylinderGeometry(0.34, 0.34, 0.56, 48, 1, true, -Math.PI), std(0xffffff, { map: faceTexture(young) }), 0, 0, 0, head)
   add(new THREE.CylinderGeometry(0.34, 0.3, 0.05, 48), skin, 0, -0.3, 0, head)
   add(new THREE.CylinderGeometry(0.3, 0.36, 0.17, 32), hair, 0, 0.33, 0, head)
   add(new THREE.CylinderGeometry(0.355, 0.355, 0.3, 32, 1, true, Math.PI * 0.6, Math.PI * 0.8), hair, 0, 0.14, 0, head)
