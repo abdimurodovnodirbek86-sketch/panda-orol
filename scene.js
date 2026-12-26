@@ -8,6 +8,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { addZones, DOOR, TEA, PIER, ONSEN, HOME_Y, HILL, SWING, FIRE, SKY, HOUSES } from './world.js'
 import { createBeat } from './music.js'
 import { createStage, STAGE } from './stage.js'
+import { createHero } from './hero.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -425,7 +426,7 @@ export function createWorld(host) {
     }
     return { root, pose }
   }
-  const me = panda(false), love = panda(true), hero = me.root
+  const me = createHero({ scene, add, std, glow }), love = panda(true), hero = me.root
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
 
   const zones = addZones({ curvedRoof, scene, add, std, glow, ball, cyl, box, ground, lantern, gold, red, cloudTex: cloudMat.map })
