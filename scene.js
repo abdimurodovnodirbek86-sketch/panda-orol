@@ -11,6 +11,7 @@ import { createStage, STAGE } from './stage.js'
 import { createHero } from './hero.js'
 import { createShow } from './show.js'
 import { createEpisode } from './episode.js'
+import { createCinema } from './cinema.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -569,10 +570,11 @@ export function createWorld(host) {
   }
   const kid = panda(false); kid.root.visible = false
   const film = createEpisode({ scene, camera, hero: me, kid, beat })
+  const sound = createCinema()
   const episode = (v, cb) => {
     if (!v) {
       if (!film.on) return
-      film.stop(); beat.stop(); love.root.visible = true; controls.enabled = true
+      film.stop(); sound.stop(); beat.stop(); love.root.visible = true; controls.enabled = true
       controls.target.set(hero.position.x, 1.5, hero.position.z); camera.position.set(hero.position.x, 7, hero.position.z + 13)
       return
     }
@@ -580,7 +582,7 @@ export function createWorld(host) {
     inside = riding = swinging = false; action = null; zones.swing.rotation.x = 0; vel.set(0, 0, 0)
     teleport(0, 0, -1); controls.enabled = false; love.root.visible = false; setNight(true)
     if (beat.on) beat.stop()
-    beat.start(); film.start(clock.elapsedTime, cb); renderer.compile(scene, camera)
+    renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb); sound.play()
   }
   const act = (id) => {
     const p = hero.position
@@ -693,7 +695,7 @@ export function createWorld(host) {
   })
 
   return {
-    act, setNight, viral, episode,
+    act, setNight, viral, episode, unlock: sound.unlock,
     music: (v) => (beat.music = v),
     onTalk: (f) => (onTalk = f),
     where: () => ({ x: hero.position.x, z: hero.position.z, a: hero.rotation.y, inside }),

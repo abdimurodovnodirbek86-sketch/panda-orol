@@ -105,7 +105,7 @@ function App() {
   const travel = (x, z) => { stopDance(); world.current.travel(x, z); setFull(false) }
 
   return (
-    <div className="relative h-full w-full" onPointerUp={doubleTap}>
+    <div className="relative h-full w-full" onPointerUp={doubleTap} onPointerDown={() => world.current?.unlock()}>
       <div ref={host} className="absolute inset-0" />
 
       {!clean && (
