@@ -10,6 +10,7 @@ import { createBeat } from './music.js'
 import { createStage, STAGE } from './stage.js'
 import { createHero } from './hero.js'
 import { createShow } from './show.js'
+import { createEpisode } from './episode.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -329,8 +330,9 @@ export function createWorld(host) {
     if (!girl) for (const d of [-1, 1]) for (const h of [0.8, 1.1]) oval(0.05, gold, d * 0.34, h, 0.63)
     if (girl) for (const d of [-1, 1]) for (let k = 0; k < 3; k++) add(box(0.018, 0.1, 0.018), black, d * (0.2 + k * 0.05), 2.09 - k * 0.015, 0.6, body).rotation.z = -d * (0.3 + k * 0.3)
     add(new THREE.TorusGeometry(0.43, 0.09, 10, 28), cloth, 0, 1.49, 0.03, body).rotation.x = Math.PI / 2
+    const ears = []
     const eyes = [-1, 1].map((d) => {
-      oval(0.2, black, d * 0.43, 2.37, 0)
+      ears.push(oval(0.2, black, d * 0.43, 2.37, 0))
       oval(0.17, black, d * 0.23, 1.96, 0.49, 0.85, 1.2, 0.5).rotation.z = d * 0.6
       const e = oval(0.07, std(0x3a2014, { roughness: 0.1 }), d * 0.22, 1.99, 0.59)
       oval(0.022, glow(0xffffff), 0.02, 0.025, 0.06, 1, 1, 1, e)
@@ -431,7 +433,7 @@ export function createWorld(host) {
         }
       }
     }
-    return { root, pose }
+    return { root, pose, arms, eyes, ears, body }
   }
   const me = createHero({ scene, add, std, glow }), love = panda(true), hero = me.root
   hero.position.set(0, 0, 4); love.root.position.set(1.7, 0, 4)
@@ -565,6 +567,21 @@ export function createWorld(host) {
     beat.start(); shot.copy(camera.position).sub(controls.target); glowWas = bloom.strength; lastBeat = -1
     director.start(); renderer.compile(scene, camera)
   }
+  const kid = panda(false); kid.root.visible = false
+  const film = createEpisode({ scene, camera, hero: me, kid, beat })
+  const episode = (v, cb) => {
+    if (!v) {
+      if (!film.on) return
+      film.stop(); beat.stop(); love.root.visible = true; controls.enabled = true
+      controls.target.set(hero.position.x, 1.5, hero.position.z); camera.position.set(hero.position.x, 7, hero.position.z + 13)
+      return
+    }
+    viral(false)
+    inside = riding = swinging = false; action = null; zones.swing.rotation.x = 0; vel.set(0, 0, 0)
+    teleport(0, 0, -1); controls.enabled = false; love.root.visible = false; setNight(true)
+    if (beat.on) beat.stop()
+    beat.start(); film.start(clock.elapsedTime, cb); renderer.compile(scene, camera)
+  }
   const act = (id) => {
     const p = hero.position
     if (id === 'use') return use()
@@ -671,11 +688,12 @@ export function createWorld(host) {
     flies.position.y = Math.sin(t * 0.7) * 0.3; flies.rotation.y = t * 0.02
     clouds.forEach((s, i) => (s.position.x += Math.sin(t * 0.05 + i) * dt * 0.4))
     director.update(t)
+    film.update(t)
     composer.render()
   })
 
   return {
-    act, setNight, viral,
+    act, setNight, viral, episode,
     music: (v) => (beat.music = v),
     onTalk: (f) => (onTalk = f),
     where: () => ({ x: hero.position.x, z: hero.position.z, a: hero.rotation.y, inside }),
