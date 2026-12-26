@@ -11,10 +11,24 @@ const SHOTS = [
   [13, 15, [-4.5, 2, 10.5], [-5, 2.4, 9.5], [0.8, 2.2, -0.5], [0.2, 1.8, 0]],
   [15, 18, [-1, 1.7, 7.5], [-0.9, 1.4, 5.6], [-0.6, 1.2, 0.4], [-0.8, 1, 0.6]],
 ]
-const SUBS = [[0, 3.6, 'At age 16, everyone gets a magic dragon...'], [3.8, 7.6, 'Jack got a GIANT White Dragon! “Your turn, loser!”'],
-  [7.8, 11.4, 'A tiny shadow dragon?! Everyone laughed...'], [11.5, 14.9, 'Jack attacked with FIRE! 😱🔥'], [15, 19, 'What happens next?! 😱', 'Part 2 tomorrow! Subscribe ❤️']]
-const LINES = [[0.2, 4.1, 'hero', 'In our kingdom, at age sixteen, everyone gets a magic dragon. Today is my turn.'],
-  [4.3, 8, 'jack', "Haha! Look at my giant dragon! You're a total loser, it's your turn!"], [11.6, 13.2, 'jack', "Let's battle our dragons! Attack!"]]
+// [boshi, oxiri, subtitr, pastki qator, diktor gapi]
+const STORY = [
+  [0.3, 6, 'At age 16, the sky chooses your magic dragon...', '', 'In this magic kingdom, at sixteen, the sky chooses your dragon.'],
+  [6.3, 13, 'Jack got a GIANT White Dragon! “Your turn, loser!”', '', "Arrogant Jack got a giant white dragon. He laughed: You're a loser! Your turn!"],
+  [13.3, 20, 'Lightning struck... and a tiny shadow dragon hid behind me.', '', 'Lightning struck... and a tiny shadow dragon hid behind me.'],
+  [20.2, 26.4, 'Jack attacked with FIRE! I stood frozen in fear... 😱🔥', '', "Jack's giant beast unleashed a wave of fire... and I froze in fear!"],
+  [26.7, 32, 'What happens next?! 🔥', 'Subscribe for Part 2! ❤️', 'To be continued... Subscribe to see what happens next!'],
+]
+// 30 soniyalik vaqtni sahna harakatlariga moslash
+const KEYS = [[0, 0], [6, 3.5], [13, 7.5], [20, 11.5], [26.5, 15], [31, 18]]
+const warp = (x) => {
+  const i = Math.max(1, KEYS.findIndex((k) => x <= k[0])), [a, b] = [KEYS[i - 1], KEYS[i]]
+  return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0]))
+}
+const femaleVoice = () => {
+  const list = window.speechSynthesis?.getVoices().filter((v) => v.lang.startsWith('en')) || []
+  return list.find((v) => /female|samantha|zira|aria|jenny|karen|victoria/i.test(v.name)) || list[0]
+}
 
 export function createEpisode({ scene, camera, hero: main }) {
   const BASE = new V(0, 140, 0)
@@ -27,6 +41,7 @@ export function createEpisode({ scene, camera, hero: main }) {
   const oval = (p, mat, r, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = add(ball(r), mat, x, y, z, p); m.scale.set(sx, sy, sz); return m }
 
   // tog' cho'qqisidagi maydon
+  const brows = (list, tilt, y) => list.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * tilt; b.position.y = y })
   const rock = std(0x4a415c, { flatShading: true }), rune = glow(0x8a5cff, 1.6)
   add(new THREE.CylinderGeometry(9, 9.6, 0.8, 40), std(0x6d627e), 0, -0.4, 0)
   add(new THREE.ConeGeometry(9.4, 18, 14), rock, 0, -9.8, 0).rotation.x = Math.PI
@@ -54,47 +69,111 @@ export function createEpisode({ scene, camera, hero: main }) {
   const hero = createHero({ scene: root, add: meshAdd, std, glow, young: true })
   const jack = createHero({ scene: root, add: meshAdd, std, glow, young: true, look: { suit: 0xb5121b, lapel: 0xe8b23a, hair: 0xd9a441 } })
 
-  // ajdar: kichkinasi va ulkani har xil tuzilgan
+  // silliq ajdarlar: ingichkalashib boruvchi tana, parda yoki patli qanot
+  const tube = (parent, mat, pts, radii, sides = 18) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new V(...p))), seg = 60
+    const geo = new THREE.TubeGeometry(curve, seg, 1, sides), p = geo.attributes.position, v = new V()
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg, f = u * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(f)), r = mix(radii[k], radii[k + 1], f - k), c = curve.getPointAt(u)
+      for (let j = 0; j <= sides; j++) {
+        const n = i * (sides + 1) + j
+        v.fromBufferAttribute(p, n).sub(c).multiplyScalar(r).add(c); p.setXYZ(n, v.x, v.y, v.z)
+      }
+    }
+    geo.computeVertexNormals(); add(geo, mat, 0, 0, 0, parent); return curve
+  }
+  const lathe = (parent, mat, pts, sx, sy) => {
+    const m = add(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 28), mat, 0, 0, 0, parent)
+    m.rotation.x = Math.PI / 2; m.scale.set(sx, 1, sy); return m
+  }
+  const cone = (p, mat, r, h, x, y, z, rx = 0, rz = 0) => { const m = add(new THREE.ConeGeometry(r, h, 10), mat, x, y, z, p); m.rotation.set(rx, 0, rz); return m }
   const dragon = (big) => {
-    const d = group(), skin = std(big ? 0xf4f1ea : 0x17131f, { roughness: 0.45 }), belly = std(big ? 0xe8bd55 : 0x3a2d55), horn = std(big ? 0xe8bd55 : 0x8d7bb0)
-    const edge = glow(big ? 0xffd76a : 0x6a5cff, big ? 1 : 2.2)
-    oval(d, skin, 0.7, 0, 0.85, 0, 1, 0.95, 1.25); oval(d, belly, 0.52, 0, 0.7, 0.45, 0.9, 0.9, 0.9)
-    const n = big ? 5 : 1
-    for (let i = 0; i < n; i++) oval(d, skin, 0.4 - i * 0.02, 0, 1.3 + i * 0.32, 0.6 + i * 0.14)
-    const head = group(d, 0, big ? 3 : 1.75, big ? 1.35 : 0.8)
-    oval(head, skin, 0.5, 0, 0, 0, 1, 0.92, 1)
-    oval(head, skin, 0.3, 0, -0.08, 0.48, 1.05, 0.7, big ? 1.5 : 0.9)
-    const jaw = group(head, 0, -0.26, 0.2); oval(jaw, belly, 0.24, 0, 0, 0.26, 1.1, 0.4, big ? 1.6 : 1)
+    const d = group(), skin = std(big ? 0xf6f3ea : 0x2c1f57, { roughness: 0.35, metalness: 0.15 }), belly = std(big ? 0xe9c46a : 0x7a5bb5, { roughness: 0.5 })
+    const horn = std(big ? 0xd9a62e : 0xe9dcc0, { metalness: big ? 0.6 : 0.1, roughness: 0.35 }), ivory = std(0xfffbee)
+    const spine = big ? [[0.9, 0.5, -4.4], [1.1, 0.3, -3], [0, 0.6, -2], [0, 1.05, -0.8], [0, 1.15, 0.2], [0, 1.8, 0.95], [0, 2.6, 0.85], [0, 3.05, 1.25]]
+      : [[0.6, 0.55, -1.7], [0.55, 0.2, -1.2], [0, 0.4, -0.75], [0, 0.65, -0.15], [0, 0.95, 0.3], [0, 1.45, 0.65]]
+    const curve = tube(d, skin, spine, big ? [0.03, 0.18, 0.4, 0.75, 0.82, 0.45, 0.33, 0.3] : [0.04, 0.13, 0.26, 0.5, 0.36, 0.25])
+    oval(d, belly, big ? 0.66 : 0.4, 0, big ? 0.85 : 0.55, big ? 0.3 : 0.15, 0.95, 0.9, 1.15)
+    for (let i = 1; i < (big ? 16 : 6); i++) {
+      const u = i / (big ? 17 : 8), p = curve.getPointAt(u), r = big ? 0.18 + Math.sin(u * Math.PI) * 0.6 : 0.12 + Math.sin(u * Math.PI) * 0.32
+      cone(d, horn, big ? 0.09 : 0.06, big ? 0.38 : 0.18, p.x, p.y + r + 0.05, p.z, -0.4)
+    }
+    for (const x of [-1, 1]) for (const [z, y] of big ? [[0.55, 1], [-0.75, 1]] : [[0.3, 0.6], [-0.4, 0.55]]) {
+      const w = big ? 0.55 : 0.27
+      tube(d, skin, [[x * w * 0.6, y, z], [x * w * 1.3, y * 0.55, z + 0.2], [x * w * 1.15, 0.12, z + 0.1]], big ? [0.34, 0.2, 0.13] : [0.2, 0.14, 0.11], 10)
+      oval(d, skin, big ? 0.2 : 0.13, x * w * 1.15, 0.11, z + 0.22, 1, 0.6, 1.4)
+      for (const k of [-1, 0, 1]) cone(d, ivory, 0.035, 0.16, x * w * 1.15 + k * 0.09, 0.07, z + (big ? 0.52 : 0.4), Math.PI / 2)
+    }
+    const head = group(d, 0, big ? 3.15 : 1.68, big ? 1.4 : 0.75), jaw = group(head, 0, big ? -0.2 : -0.22, 0.12)
+    if (big) {
+      lathe(head, skin, [[0, -0.45], [0.33, -0.34], [0.46, 0], [0.36, 0.3], [0.24, 0.65], [0.22, 0.95], [0.12, 1.08], [0, 1.1]], 1, 0.72)
+      lathe(jaw, belly, [[0, -0.2], [0.26, -0.05], [0.24, 0.3], [0.16, 0.75], [0.06, 0.95], [0, 0.97]], 1, 0.42)
+      for (const x of [-1, 1]) {
+        for (let i = 0; i < 5; i++) { cone(head, ivory, 0.035, 0.17, x * (0.21 - i * 0.012), -0.19, 0.45 + i * 0.13, Math.PI); cone(jaw, ivory, 0.028, 0.12, x * (0.19 - i * 0.016), 0.12, 0.4 + i * 0.11) }
+        tube(head, horn, [[x * 0.22, 0.22, -0.1], [x * 0.38, 0.55, -0.55], [x * 0.42, 0.7, -1.15]], [0.13, 0.08, 0.01], 10)
+        tube(head, skin, [[x * 0.18, 0.2, 0.15], [x * 0.3, 0.27, 0.35], [x * 0.2, 0.17, 0.62]], [0.05, 0.08, 0.03], 8)
+        cone(head, horn, 0.08, 0.45, x * 0.45, -0.05, -0.2, -1.2, -x * 0.9)
+      }
+    } else {
+      oval(head, skin, 0.52, 0, 0.04, 0, 1.05, 0.95, 0.95)
+      oval(head, skin, 0.27, 0, -0.12, 0.4, 1.15, 0.75, 0.95)
+      oval(jaw, belly, 0.2, 0, 0, 0.26, 1.15, 0.4, 1.1)
+      for (const x of [-1, 1]) {
+        tube(head, horn, [[x * 0.26, 0.4, -0.05], [x * 0.55, 0.68, -0.2], [x * 0.72, 0.45, -0.25], [x * 0.58, 0.3, -0.1]], [0.11, 0.08, 0.05, 0.01], 10)
+        cone(head, ivory, 0.025, 0.09, x * 0.1, -0.24, 0.62, Math.PI)
+        oval(head, glow(0x05030a, 1), 0.02, x * 0.08, -0.04, 0.66)
+      }
+      for (let i = 0; i < 5; i++) oval(head, belly, 0.13, (i - 2) * 0.09, 0.47 - Math.abs(i - 2) * 0.04, -0.05, 0.45, 1.6, 0.5).rotation.z = -(i - 2) * 0.35
+      for (let i = 0; i < 4; i++) oval(d, belly, 0.14, 0.6 + (i - 1.5) * 0.08, 0.58 + (i % 2) * 0.06, -1.78, 0.5, 1.7, 0.6).rotation.x = -0.9
+    }
     const eyes = [-1, 1].map((x) => {
-      const e = oval(head, glow(big ? 0xff9a2a : 0x8f6bff, 2), big ? 0.09 : 0.14, x * 0.24, 0.1, 0.42)
-      oval(e, glow(0x05030a, 1), big ? 0.045 : 0.075, 0, 0, big ? 0.06 : 0.09, 0.6, 1, 1)
-      // kichkinada qayrilgan shox, ulkanida uzun to'g'ri shox
-      const h = big ? add(new THREE.ConeGeometry(0.11, 1.1, 8), horn, x * 0.28, 0.55, -0.35, head) : add(new THREE.TorusGeometry(0.19, 0.06, 8, 20, 4.2), horn, x * 0.38, 0.38, -0.08, head)
-      if (big) h.rotation.set(-0.8, 0, -x * 0.25); else h.rotation.set(0, Math.PI / 2, 0.3)
-      for (const z of [-0.35, 0.45]) oval(d, skin, 0.2, x * 0.45, 0.2, z, 1, 1.2, 1.2)
+      const e = group(head, x * (big ? 0.3 : 0.24), big ? 0.1 : 0.08, big ? 0.24 : 0.42)
+      oval(e, glow(big ? 0xff7a1a : 0xffb21f, 1.3), big ? 0.1 : 0.17, 0, 0, 0, 1, 1.1, 0.65)
+      oval(e, glow(0x0a0508, 1), big ? 0.05 : 0.1, x * 0.01, 0, big ? 0.07 : 0.085, big ? 0.35 : 0.85, 1.1, 0.4)
+      oval(e, glow(0xffffff, 1), big ? 0.018 : 0.035, 0.04, 0.05, big ? 0.095 : 0.13)
       return e
     })
-    const shape = new THREE.Shape()
-    shape.moveTo(0, 0); shape.lineTo(1, 0.9); shape.lineTo(2.3, 0.7); shape.quadraticCurveTo(1.8, 0.3, 1.9, -0.2); shape.quadraticCurveTo(1.3, 0.1, 1.1, -0.45); shape.quadraticCurveTo(0.6, -0.1, 0, -0.35)
-    const geo = new THREE.ShapeGeometry(shape)
     const wings = [-1, 1].map((x) => {
-      const w = group(d, x * 0.45, 1.2, -0.15), s = group(w); s.scale.set(x * (big ? 1.5 : 0.7), big ? 1.5 : 0.7, 1)
-      add(geo, std(big ? 0xfff3cf : 0x2a1f48, { side: 2, emissive: big ? 0x332a10 : 0x140a30 }), 0, 0, 0, s)
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(0, 0, 0), new V(1, 0.9, 0), new V(2.3, 0.7, 0)]), 16, 0.045, 6), edge, 0, 0, 0, s)
+      const w = group(d, x * (big ? 0.5 : 0.28), big ? 1.6 : 0.95, big ? 0.1 : -0.05), s = group(w); s.scale.x = x
+      if (big) {
+        const tips = [[4.3, 1.5], [4, 0.2], [2.9, -0.7], [1.5, -1.05]]
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(1.3, 1.35); sh.lineTo(2.5, 1.7); sh.lineTo(...tips[0])
+        for (let i = 1; i < 4; i++) sh.quadraticCurveTo((tips[i - 1][0] + tips[i][0]) / 2 - 0.45, (tips[i - 1][1] + tips[i][1]) / 2 + 0.4, ...tips[i])
+        sh.quadraticCurveTo(0.8, -0.3, 0, -0.5)
+        const geo = new THREE.ShapeGeometry(sh, 12), p = geo.attributes.position
+        for (let i = 0; i < p.count; i++) p.setZ(i, -Math.sin((p.getX(i) / 4.3) * Math.PI) * 0.45)
+        geo.computeVertexNormals()
+        add(geo, std(0xfbe7bd, { side: 2, emissive: 0x3a2a10, transparent: true, opacity: 0.94 }), 0, 0, 0, s)
+        tube(s, skin, [[0, 0, 0], [1.3, 1.35, -0.35], [2.5, 1.7, -0.4]], [0.2, 0.14, 0.1], 10)
+        for (const [tx, ty] of tips) tube(s, skin, [[2.5, 1.7, -0.4], [(2.5 + tx) / 2, (1.7 + ty) / 2 + 0.12, -0.42], [tx, ty, 0]], [0.09, 0.05, 0.01], 8)
+        cone(s, horn, 0.07, 0.35, 2.55, 1.95, -0.4)
+      } else {
+        for (let i = 0; i < 9; i++) {
+          const f = oval(s, i % 2 ? belly : skin, 0.3, 0.2 + i * 0.11, 0.16 + Math.sin((i / 8) * Math.PI) * 0.22 - 0.18, -i * 0.012, 0.3, 1.1 - Math.abs(i - 5) * 0.07, 0.12)
+          f.rotation.z = 0.25 + i * 0.13
+        }
+        tube(s, skin, [[0, 0, 0], [0.55, 0.38, 0.03], [1.1, 0.25, -0.05]], [0.1, 0.07, 0.02], 8)
+      }
       return w
     })
-    for (let i = 0; i < 7; i++) oval(d, skin, 0.34 - i * 0.04, Math.sin(i * 0.7) * 0.3, 0.55 - i * 0.05, -0.8 - i * 0.32)
-    for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.09, 0.28, 6), horn, 0, 1.5 - i * 0.13, -0.1 - i * 0.28, d)
     return { d, head, jaw, eyes, wings }
   }
   const white = dragon(true), little = dragon(false)
+
+  const makeBrows = (h, color) => [-1, 1].map((x) => add(new THREE.BoxGeometry(0.14, 0.035, 0.03), std(color), x * 0.13, 0.09, 0.345, h.head))
+  const heroBrows = makeBrows(hero, 0x3b2215), jackBrows = makeBrows(jack, 0x9a6a1f)
+  for (const h of [hero, jack]) { // kamzulga oltin naqsh va yelka bezagi
+    const gold = std(0xf0b93a, { metalness: 0.8, roughness: 0.3 })
+    for (const x of [-1, 1]) add(new THREE.SphereGeometry(0.19, 16, 10, 0, 6.3, 0, 1.6), h === jack ? gold : std(0x26324f), x * 0.6, 1.9, 0, h.root)
+    add(new THREE.BoxGeometry(0.93, 0.1, 0.5), gold, 0, 1.12, 0, h.root)
+  }
 
   // chaqmoq, tutun, osmon nuri
   const bolt = group()
   let a = new V(0.3, 16, -0.5)
   for (let i = 1; i <= 10; i++) {
     const b = new V(i === 10 ? -0.5 : (i % 2 ? 0.7 : -0.5), 16 - i * 1.55, -0.2)
-    const m = add(new THREE.CylinderGeometry(0.09, 0.09, a.distanceTo(b), 6), glow(0x9a7bff, 3), 0, 0, 0, bolt)
+    const m = add(new THREE.CylinderGeometry(0.09, 0.09, a.distanceTo(b), 6), glow(0x9a7bff, 2.4), 0, 0, 0, bolt)
     m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(new V(0, 1, 0), b.clone().sub(a).normalize()); a = b
   }
   const flash = new THREE.PointLight(0x8a6bff, 0, 25); flash.position.set(0, 3, 1); root.add(flash)
@@ -115,32 +194,37 @@ export function createEpisode({ scene, camera, hero: main }) {
   const mouth = new V(), target = new V(), tmp = new V(), look = new V()
   const update = (now) => {
     if (t0 === null) return
-    const real = Math.min(now - t0, 18), t = Math.min(real, 15) // 15 s: kadr qotadi
-    LINES.forEach(([from, , who, text], i) => {
-      if (i <= spoken || real < from) return
+    const clock = Math.min(now - t0, 31), real = warp(clock), t = Math.min(real, 15) // 26.5 s: kadr qotadi
+    STORY.forEach(([from, , , , text], i) => {
+      if (i <= spoken || clock < from) return
       spoken = i
       if (!window.speechSynthesis) return
-      const u = new SpeechSynthesisUtterance(text)
-      u.lang = 'en-US'; u.volume = 1; u.pitch = who === 'hero' ? 1.15 : 0.7; u.rate = 1.3; speechSynthesis.speak(u)
+      const u = new SpeechSynthesisUtterance(text), voice = femaleVoice()
+      if (voice) u.voice = voice
+      u.lang = 'en-US'; u.volume = 1; u.pitch = 1.25; u.rate = 0.95; speechSynthesis.speak(u)
     })
-    const s = SUBS.find(([x, y]) => real >= x && real < y), text = s ? s[2] : ''
+    const s = STORY.find(([x, y]) => clock >= x && clock < y), text = s ? s[2] : ''
     if (text !== sub) { sub = text; onSub(s ? { a: s[2], b: s[3] } : null) }
-    const line = LINES.find(([x, y]) => t >= x && t < y), talk = 0.3 + Math.abs(Math.sin(t * 14))
+    const talk = 0.3 + Math.abs(Math.sin(clock * 14))
     main.root.visible = false
 
     // yigitlar
     const walk = S(t, 7.6, 8.5), scared = S(t, 13.2, 13.8)
     hero.root.position.set(mix(-1.6, 0, walk), 0, mix(0, 0.8, walk) - 0.3 * scared); hero.root.rotation.set(0, mix(0.35, 0, walk) + 0.5 * S(t, 11.4, 12), 0)
     hero.pose(t, t > 7.6 && t < 8.5, null, 0)
-    hero.mouth.visible = line?.[2] === 'hero' || scared > 0; hero.mouth.scale.y = scared ? 1.2 : talk
+    hero.mouth.visible = scared > 0 || (t > 8.6 && t < 10); hero.mouth.scale.y = 1.2
     hero.arms.forEach((arm, i) => { if (scared) { arm.shoulder.rotation.set(-1.9 * scared, 0, (i ? -1 : 1) * 0.45); arm.elbow.rotation.x = -1.5 * scared } })
     jack.root.position.set(1.8, 0, 0); jack.root.rotation.set(0, -0.4 - 0.4 * S(t, 11.4, 12), 0)
     jack.pose(t, false, null, 0)
     const laugh = (t > 4.3 && t < 7.5) || (t > 9.8 && t < 11.4)
     jack.root.position.y = laugh ? Math.abs(Math.sin(t * 11)) * 0.1 : 0
-    jack.mouth.visible = laugh || line?.[2] === 'jack'; jack.mouth.scale.y = talk
+    jack.mouth.visible = laugh || (clock > 9.5 && clock < 12.5) || (t > 11.5 && t < 13); jack.mouth.scale.y = talk
     if (laugh) { jack.arms[0].shoulder.rotation.set(-0.3, 0, -1.45); jack.arms[0].elbow.rotation.x = -0.1 }
     if (t > 11.5) { jack.arms[0].shoulder.rotation.set(-1.6, 0, -0.2); jack.arms[0].elbow.rotation.x = 0 }
+
+    // qoshlar: hayrat, qo'rquv, g'urur, g'azab
+    brows(heroBrows, scared ? 0.35 : t > 3.6 && t < 10 ? 0.22 : 0.05, scared || t > 3.6 ? 0.11 : 0.09)
+    brows(jackBrows, t > 11.3 ? -0.45 : -0.2, laugh ? 0.12 : 0.09)
 
     // oq ajdar tepadan qo'nadi
     const land = S(t, 3.5, 5)
@@ -196,7 +280,7 @@ export function createEpisode({ scene, camera, hero: main }) {
   }
   return {
     update,
-    start: (now, cb) => { t0 = now; spoken = -1; sub = ''; onSub = cb; root.visible = true },
+    start: (now, cb) => { window.speechSynthesis?.getVoices(); t0 = now; spoken = -1; sub = ''; onSub = cb; root.visible = true },
     stop: () => { window.speechSynthesis?.cancel(); t0 = null; root.visible = false; main.root.visible = true },
     get on() { return t0 !== null },
   }

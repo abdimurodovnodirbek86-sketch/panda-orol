@@ -132,5 +132,5 @@ export function createHero({ scene, add, std, glow, young = false, look = {} }) 
       }
     }
   }
-  return { root, pose, arms, mouth, glasses }
+  return { root, pose, arms, mouth, glasses, head }
 }

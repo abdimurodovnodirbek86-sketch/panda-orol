@@ -692,7 +692,7 @@ export function createWorld(host) {
     clouds.forEach((s, i) => (s.position.x += Math.sin(t * 0.05 + i) * dt * 0.4))
     director.update(t)
     film.update(t)
-    if (film.on) bloom.strength = 0.3
+    if (film.on) bloom.strength = 0.26
     composer.render()
   })
 

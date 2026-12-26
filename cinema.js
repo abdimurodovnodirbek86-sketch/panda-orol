@@ -28,18 +28,18 @@ export function createCinema() {
   const stop = () => { if (bus) bus.disconnect(); bus = null }
   const play = () => {
     unlock(); stop()
-    bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(out)
+    bus = ctx.createGain(); bus.gain.value = 0.35; bus.connect(out)
     const t = ctx.currentTime + 0.05
-    noise(t, 15, 0.12, 500, 'lowpass', 2) // shamol
-    for (let s = 0; s < 15; s += 3.5) { tone(t + s, 110, 108, 3.6, 0.16, 'sawtooth', 1); tone(t + s, 164.8, 164, 3.6, 0.1, 'sawtooth', 1) }
-    for (let s = 0; s < 13; s += 0.75) tone(t + s, 130, 45, 0.3, s < 7.5 ? 0.35 : 0.55)
-    noise(t + 3.5, 1.5, 0.5, 900, 'bandpass', 0.8)
-    tone(t + 5, 180, 60, 1.1, 0.5, 'sawtooth', 0.15); noise(t + 5, 1.1, 0.5, 600)
-    noise(t + 8.6, 0.25, 1, 2000, 'highpass', 0.005); noise(t + 8.65, 2, 1, 250, 'lowpass', 0.02); tone(t + 8.65, 90, 30, 1.6, 0.9)
-    tone(t + 9.6, 700, 950, 0.3, 0.2, 'triangle'); tone(t + 10, 850, 600, 0.35, 0.18, 'triangle')
-    noise(t + 13, 2, 0.9, 1100, 'lowpass', 0.3); tone(t + 13, 140, 55, 2, 0.4, 'sawtooth', 0.2)
-    tone(t + 15, 200, 35, 0.9, 1)
-    ;[880, 1108, 1318, 1760].forEach((f, i) => tone(t + 15.4 + i * 0.14, f, f, 1, 0.22, 'triangle'))
+    noise(t, 26.5, 0.12, 500, 'lowpass', 2) // shamol
+    for (let s = 0; s < 26; s += 3.5) { tone(t + s, 110, 108, 3.6, 0.16, 'sawtooth', 1); tone(t + s, 164.8, 164, 3.6, 0.1, 'sawtooth', 1) }
+    for (let s = 0; s < 23; s += 0.75) tone(t + s, 130, 45, 0.3, s < 13 ? 0.35 : 0.55)
+    noise(t + 6, 1.5, 0.5, 900, 'bandpass', 0.8)
+    tone(t + 9, 180, 60, 1.1, 0.5, 'sawtooth', 0.15); noise(t + 9, 1.1, 0.5, 600)
+    noise(t + 16, 0.25, 1, 2000, 'highpass', 0.005); noise(t + 16.05, 2, 1, 250, 'lowpass', 0.02); tone(t + 16.05, 90, 30, 1.6, 0.9)
+    tone(t + 17.2, 700, 950, 0.3, 0.2, 'triangle'); tone(t + 17.9, 850, 600, 0.35, 0.18, 'triangle')
+    noise(t + 23, 2, 0.9, 1100, 'lowpass', 0.3); tone(t + 23, 140, 55, 2, 0.4, 'sawtooth', 0.2)
+    tone(t + 26.5, 200, 35, 0.9, 1)
+    ;[880, 1108, 1318, 1760].forEach((f, i) => tone(t + 27 + i * 0.14, f, f, 1, 0.22, 'triangle'))
   }
   return { unlock, play, stop }
 }
