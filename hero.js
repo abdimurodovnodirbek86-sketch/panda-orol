@@ -93,6 +93,11 @@ export function createHero({ scene, add, std, glow }) {
       leg(1, -q * 1.6); leg(0, q * 0.3, q * 1.7); arm(0, -q, 1.1, -q); arm(1, q * 0.7, 1.1, -q)
     }
     if (act === 'fly') { arm(0, 0, 2.8); arm(1, 0, 2.8); leg(0, 0.2, 0.2, 0.3); leg(1, -0.2, 0.2, 0.3) }
+    if (act === 'point') {
+      body.position.y = -0.5; leg(0, -1.45, 1.45); leg(1, 0, 1.5)
+      arm(0, -0.2, 0.15, -0.3); arm(1, -0.75 - Math.sin(t * 5) * 0.12, 0.2, -0.1); head.rotation.z = 0.1
+      mouth.visible = true; mouth.scale.y = 1
+    }
     if (act === 'stance') {
       body.position.y = -0.16; body.rotation.y = 0.35
       leg(0, -0.5, 0.8, 0.4); leg(1, -0.2, 0.6, 0.4); arm(0, -0.3, 2.3, -0.8); arm(1, -1.4, -0.1, -0.2)

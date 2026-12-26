@@ -34,6 +34,7 @@ export function createBeat() {
     sfx(kind) {
       if (!api.on) return
       const at = ctx.currentTime
+      if (kind === 'chime') [784, 988, 1175, 1568].forEach((f, i) => tone(at + i * 0.14, f, f, 0.6, 0.18, 'triangle'))
       if (kind === 'boom') { tone(at, 120, 28, 0.9, 1); noise(at, 0.3, 0.3, 200) }
       if (kind === 'cheer') { noise(at, 1.6, 0.18, 900); noise(at + 0.2, 1.3, 0.12, 1800) }
       if (kind === 'firework') { tone(at, 300, 1500, 0.35, 0.15, 'triangle'); noise(at + 0.35, 0.8, 0.4, 2500) }

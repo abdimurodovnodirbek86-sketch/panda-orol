@@ -382,7 +382,7 @@ export function createWorld(host) {
       body.scale.y = 1 + Math.sin(t * 2.2) * 0.012
       arms.forEach((a, i) => a.rotation.set(moving ? Math.sin(t * 8 + i * Math.PI) * 0.6 : 0, 0, (i ? 1 : -1) * 0.35))
       legs.forEach((l, i) => l.rotation.set(moving ? Math.sin(t * 8 + i * Math.PI) * -0.7 : 0, 0, 0))
-      eyes.forEach((e) => (e.scale.y = t % 3.7 < 0.12 ? 0.1 : 1))
+      eyes.forEach((e) => e.scale.set(1, t % 3.7 < 0.12 ? 0.1 : 1, 1))
       if (act === 'jump' && k < 1.1) {
         const q = Math.sin((k / 1.1) * Math.PI)
         body.position.y = q * 2; body.rotation.x = -q * 0.6; legs[1].rotation.x = -q * 2; legs[0].rotation.x = q * 0.7
@@ -401,6 +401,11 @@ export function createWorld(host) {
         legs.forEach((l) => l.rotation.set(-1.5, 0, 0)); arms[1].rotation.set(-1.1 - Math.max(0, Math.sin(t * 2)) * 0.9, 0, -0.2)
       }
       if (act === 'lift') { arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * 2.75)) }
+      if (act === 'wave') {
+        body.rotation.z = 0.1; body.position.y = Math.abs(Math.sin(t * 4)) * 0.05
+        eyes.forEach((e) => e.scale.multiplyScalar(1.35))
+        arms[0].rotation.set(0, 0, -2.4 - Math.sin(t * 8) * 0.35); arms[1].rotation.set(-0.9, 0, 0.1)
+      }
       if (act === 'stance') {
         body.position.y = -0.14 + Math.sin(t * 3) * 0.03; body.rotation.y = 0.35
         legs.forEach((l, i) => l.rotation.set(i ? -0.5 : 0.2, 0, (i ? 1 : -1) * 0.55))
@@ -558,7 +563,7 @@ export function createWorld(host) {
     hero.rotation.set(0, 0, 0); action = 'dance'; start = clock.elapsedTime
     if (beat.on) beat.stop()
     beat.start(); shot.copy(camera.position).sub(controls.target); glowWas = bloom.strength; lastBeat = -1
-    director.start()
+    director.start(); renderer.compile(scene, camera)
   }
   const act = (id) => {
     const p = hero.position

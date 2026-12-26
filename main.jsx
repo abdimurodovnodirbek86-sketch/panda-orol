@@ -48,9 +48,15 @@ function App() {
     world.current = createWorld(host.current)
     world.current.onContext(setContext)
     world.current.onTalk((n) => setTalk({ ...n, i: 0 }))
-    const id = setInterval(() => setMe(world.current.where()), 150)
-    return () => { clearInterval(id); clearTimeout(timer.current); world.current.dispose() }
+    return () => { clearTimeout(timer.current); world.current.dispose() }
   }, [])
+
+  // toza ekranda interfeys yangilanmaydi: video qotmaydi
+  useEffect(() => {
+    if (clean) return
+    const id = setInterval(() => world.current && setMe(world.current.where()), 150)
+    return () => clearInterval(id)
+  }, [clean])
 
   const stopDance = () => { dancing.current = false; clearTimeout(timer.current) }
 
