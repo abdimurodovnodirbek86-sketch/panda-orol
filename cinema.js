@@ -39,7 +39,7 @@ export function createCinema() {
     }
     const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain()
     s.buffer = b; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 400; lp.type = 'lowpass'; lp.frequency.value = 6000
-    g.gain.setValueAtTime(0.5, at); g.gain.setValueAtTime(0.5, at + 6)
+    g.gain.setValueAtTime(0.0001, at); g.gain.setValueAtTime(0.0001, at + 2.1); g.gain.linearRampToValueAtTime(0.45, at + 2.5); g.gain.setValueAtTime(0.45, at + 6)
     g.gain.linearRampToValueAtTime(0.3, at + 8.2); g.gain.linearRampToValueAtTime(0.08, at + 9); g.gain.linearRampToValueAtTime(0.0001, at + 12)
     s.connect(hp).connect(lp).connect(g).connect(bus); s.start(at); s.stop(at + 12.1)
   }
@@ -48,9 +48,10 @@ export function createCinema() {
 
   const play = () => {
     unlock(); stop()
-    bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(out)
+    bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(out)
     const t = ctx.currentTime + 0.05
     rain(t)
+    tone(t + 1, 160, 0.45, 0.9, 'sine', 45)
     // 0-6 s: g'amgin Am F C G
     ;[[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]].forEach((chord, i) =>
       chord.forEach((n, j) => piano(t + i * 1.5 + j * 0.12, n + 12, 1.8, 0.22)))

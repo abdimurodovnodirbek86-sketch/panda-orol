@@ -582,6 +582,7 @@ export function createWorld(host) {
     inside = riding = swinging = false; action = null; zones.swing.rotation.x = 0; vel.set(0, 0, 0)
     teleport(0, 0, -1); controls.enabled = false; love.root.visible = false; setNight(true)
     if (beat.on) beat.stop()
+    window.speechSynthesis?.cancel(); window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '))
     renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb); sound.play()
   }
   const act = (id) => {
@@ -691,6 +692,7 @@ export function createWorld(host) {
     clouds.forEach((s, i) => (s.position.x += Math.sin(t * 0.05 + i) * dt * 0.4))
     director.update(t)
     film.update(t)
+    if (film.on) bloom.strength = 0.2
     composer.render()
   })
 
