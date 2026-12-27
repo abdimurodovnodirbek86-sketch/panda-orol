@@ -31,13 +31,17 @@ export function createCinema() {
     bus = ctx.createGain(); bus.gain.value = 0.35; bus.connect(out)
     const t = ctx.currentTime + 0.05
     if (part === 2) {
-      noise(t, 1.6, 0.8, 1200, 'lowpass', 0.01)
-      noise(t + 0.3, 1.4, 1, 350, 'lowpass', 0.005); tone(t + 0.3, 160, 30, 1.2, 1)
-      for (let s = 0; s < 16; s += 0.5) tone(t + s, 130, 45, 0.22, 0.45)
-      for (const s of [4.5, 6, 8]) { noise(t + s, 0.2, 0.9, 2000, 'highpass', 0.005); noise(t + s, 1.3, 0.8, 250) }
-      tone(t + 8, 200, 60, 1.6, 0.7, 'sawtooth', 0.2)
-      tone(t + 11, 220, 900, 2.6, 0.4, 'sawtooth', 0.3); noise(t + 11, 2.7, 0.5, 2500, 'bandpass', 0.3); tone(t + 13.6, 150, 30, 1, 1)
-      ;[523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(t + 16.2 + i * 0.9, f, f, 1.3, 0.2, 'triangle'))
+      for (let s = 0; s < 33; s += 0.5) { const v = 0.25 + (s / 33) * 0.3; tone(t + s, 130, 42, 0.24, v); if (s % 2 === 1.5) tone(t + s + 0.25, 120, 45, 0.2, v) }
+      for (let s = 0; s < 36; s += 4) tone(t + s, 55, 55, 4, 0.18, 'sawtooth', 1)
+      noise(t, 1, 0.7, 1200, 'lowpass', 0.01)
+      noise(t + 1, 1.3, 0.9, 1500, 'bandpass', 0.9); tone(t + 1.9, 220, 28, 1.6, 1)
+      for (const s of [7, 9, 11]) { noise(t + s, 0.2, 0.9, 2000, 'highpass', 0.005); noise(t + s, 1.5, 0.9, 250); tone(t + s, 90, 30, 1.2, 0.8) }
+      noise(t + 16, 2.5, 0.5, 900, 'lowpass', 0.4)
+      tone(t + 18.5, 190, 55, 2, 0.6, 'sawtooth', 0.15); noise(t + 18.5, 2, 0.8, 500)
+      tone(t + 23, 200, 1200, 2, 0.4, 'sawtooth', 0.4); noise(t + 23.3, 2.2, 0.7, 2500, 'bandpass', 0.1); tone(t + 25.2, 160, 28, 1.3, 1)
+      noise(t + 28.5, 4.5, 0.35, 1400, 'bandpass', 0.5)
+      ;[523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(t + 29 + i * 0.6, f, f, 1.2, 0.2, 'triangle'))
+      ;[880, 1108, 1318, 1760].forEach((f, i) => tone(t + 34 + i * 0.15, f, f, 1.2, 0.2, 'triangle'))
       return
     }
     noise(t, 26.5, 0.12, 500, 'lowpass', 2) // shamol

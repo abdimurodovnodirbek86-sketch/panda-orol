@@ -1,30 +1,42 @@
 import * as THREE from 'three'
 import { createHero } from './hero.js'
+import { createCourt } from './court.js'
 
 const V = THREE.Vector3, S = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp
+// [boshi, oxiri, kamera1, kamera2, nishon1, nishon2] (haqiqiy soniyalar)
 const SHOTS = [
-  [0, 1.6, [-1, 1.9, 8], [-0.8, 1.5, 6], [0.2, 1.3, 0.3], [0, 1.2, 0.3]],
-  [1.6, 4, [2.3, 2.3, 4.8], [2.5, 2.3, 3.6], [2.6, 2.1, 0], [2.6, 2.2, -0.2]],
-  [4, 6.5, [-1, 0.5, 8], [-2, 0.8, 11], [-1, 2, -0.5], [-2.4, 4, -2.5]],
-  [6.5, 8, [-10, 4, 8], [4, 4, 10], [-2.7, 4.5, -2.8], [-2.7, 4.5, -2.8]],
-  [8, 10, [-2, 0.5, 10], [-2.5, 0.8, 13], [-2.7, 4.5, -2.8], [-2.7, 5, -2.8]],
-  [10, 12.5, [-3, 1.6, 6.5], [-2, 1.8, 7.5], [-1.4, 2.2, 0], [-1, 2.6, -0.5]],
-  [12.5, 14.5, [1, 3, 19], [2, 4, 18], [0.8, 3.8, -2], [1.5, 4, -2]],
-  [14.5, 16, [3, 2.5, 6.5], [2.8, 1.8, 5], [2.6, 0.8, -0.3], [2.6, 0.6, -0.5]],
-  [16, 18.5, [-1.3, 2.2, 9], [-1.2, 2.1, 6], [-1.4, 2.2, 0], [-1.2, 1.9, 1]],
-  [18.5, 20, [-2.6, 2.3, 4.8], [-2.2, 2.2, 4.2], [-1, 2, 1], [-1, 2, 1]],
-  [20, 24.1, [-0.9, 2.1, 5.6], [-0.9, 2.05, 4.2], [-1, 1.9, 1], [-0.95, 2, 1]],
+  [0, 2, [-1, 1.9, 8], [-0.8, 1.5, 6], [0.2, 1.3, 0.3], [0, 1.2, 0.3]],
+  [2, 3.2, [2.4, 2.3, 4.4], [2.5, 2.3, 3.6], [2.6, 2.1, 0], [2.6, 2.2, 0]],
+  [3.2, 4.3, [0.6, 4, -4.5], [0.3, 4.1, -5.5], [0, 4.1, -10.6], [0, 4.1, -10.6]],
+  [4.3, 5.5, [-5, 3.5, -2], [-3, 3.5, -2.5], [-5.5, 2.8, -10], [-4, 2.8, -10]],
+  [5.5, 8, [-1, 0.5, 8], [-2, 0.8, 11], [-1, 2, -0.5], [-2.4, 4, -2.5]],
+  [8, 10.5, [-10, 4, 8], [4, 4, 10], [-2.7, 4.5, -2.8], [-2.7, 4.5, -2.8]],
+  [10.5, 13.5, [-2, 0.5, 11], [-1, 3, 17], [-2.7, 4.5, -2.8], [-1, 4, -5]],
+  [13.5, 16, [1.8, 2, 5], [2.2, 2.2, 4], [2.6, 2, 0], [2.6, 2.1, 0]],
+  [16, 18.5, [0, 3, 17], [-1, 3, 15], [0.8, 3, -2], [0.5, 3, -1.5]],
+  [18.5, 21.5, [-5, 2, 12], [-3, 3, 15], [-0.5, 3.8, -2.5], [0.8, 3.5, -2.5]],
+  [21.5, 23.5, [-3, 1.6, 6.5], [-2, 1.8, 7.5], [-1.4, 2.2, 0], [-1, 2.6, -0.5]],
+  [23.5, 26, [1, 3, 19], [2, 4, 18], [0.8, 3.8, -2], [1.5, 4, -2]],
+  [26, 28.5, [3, 2.5, 6.5], [2.8, 1.8, 5], [2.6, 0.9, 0], [2.6, 0.8, 0]],
+  [28.5, 30.5, [0, 4.2, -3.5], [0, 4, -5], [0, 4.1, -10.6], [0, 4.1, -10.6]],
+  [30.5, 33.5, [0, 5, 16], [-1.5, 3, 10], [0, 2.5, -4], [-1.2, 1.9, 0]],
+  [33.5, 38.1, [-0.9, 2.1, 6], [-0.9, 2.05, 4.2], [-1, 1.9, 1], [-0.95, 2, 1]],
 ]
 // [boshi, oxiri, subtitr, pastki qator, diktor gapi]
 const STORY = [
-  [0, 2.6, 'HE SWALLOWED THE DRAGON’S FIRE?! 😱🔥', '', 'He swallowed the fire?!'],
-  [2.6, 4.4, 'Jack could not believe his eyes...', '', 'Jack froze.'],
-  [4.4, 10, 'Then the tiny shadow dragon AWAKENED ⚡', '', 'Then, the tiny shadow dragon awakened... into a giant!'],
-  [10.2, 13.4, '“Now!”', '', 'Now! One beam of starlight!'],
-  [13.4, 16, 'The White Dragon ran away! 😳', '', "Jack's dragon flew away in fear."],
-  [16.2, 20, 'But he was still my little friend ❤️', '', 'But to me, he was still my little friend.'],
-  [20.2, 25, 'Are you proud of him?', 'Subscribe for Part 3! ❤️', 'Are you proud of him? Subscribe for part three!'],
+  [0, 5.5, 'HE SWALLOWED THE GIANT DRAGON’S FIRE?! 😱🔥', '', 'He swallowed the giant dragon fire?!'],
+  [5.5, 13.5, 'He wasn’t weak... He was the ANCIENT SHADOW DRAGON! ⚡🐉', '', 'He was not weak. The little one... was the ancient shadow dragon!'],
+  [13.7, 16, '“No! Attack him again!”', '', 'No! Attack him again!'],
+  [16.2, 21.5, 'Even the Giant White Dragon trembled in fear! 😨', '', 'But one roar was enough. Even the giant white dragon trembled.'],
+  [21.7, 28.5, 'ONE BLAST defeated Jack’s giant beast! 💥⚡', '', 'One blast defeated the giant beast.'],
+  [28.7, 33.5, 'Everyone who laughed is cheering now! 👑✨', '', 'And everyone who laughed... is cheering now.'],
+  [33.7, 39, 'Are you proud of him?', 'Subscribe for Part 3! ❤️🔥', 'Are you proud of him? Subscribe for part three!'],
 ]
+const KEYS = [[0, 0], [5.5, 4], [13.5, 10], [21.5, 11], [28.5, 16], [33.5, 20], [38, 24]]
+const warp = (x) => {
+  const i = Math.max(1, KEYS.findIndex((k) => x <= k[0])), [a, b] = [KEYS[i - 1], KEYS[i]]
+  return a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0]))
+}
 const femaleVoice = () => {
   const list = window.speechSynthesis?.getVoices().filter((v) => v.lang.startsWith('en')) || []
   return list.find((v) => /female|samantha|zira|aria|jenny|karen|victoria/i.test(v.name)) || list[0]
@@ -190,24 +202,28 @@ export function createEpisode({ scene, camera, hero: main }) {
   add(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 10), glow(0xff2d4a), 0, 0.2, 0, arrow)
   add(new THREE.ConeGeometry(0.22, 0.32, 16), glow(0xff2d4a), 0, -0.15, 0, arrow).rotation.x = Math.PI
 
-  let t0 = null, spoken = -1, sub = '', onSub = () => {}
+  let voiceOn = true, t0 = null, spoken = -1, sub = '', onSub = () => {}
   const mouth = new V(), target = new V(), tmp = new V(), look = new V()
+  const court = createCourt(root)
+  const waves = [0, 1, 2].map(() => add(new THREE.TorusGeometry(1, 0.07, 8, 48), new THREE.MeshBasicMaterial({ color: 0x9ffcf0, transparent: true, depthWrite: false })))
+
   // yulduz nuri: firuza-oltin spiral zarba
   const ray = group(), core = add(new THREE.CylinderGeometry(0.22, 0.45, 1, 16, 1, true).translate(0, 0.5, 0), glow(0x2ff0d0, 1.6), 0, 0, 0, ray)
   const orbs = Array.from({ length: 36 }, (_, i) => add(ball(0.13), glow(i % 2 ? 0xffc83a : 0x7dfff0, 1.8), 0, 0, 0, ray))
 
   const update = (now) => {
     if (t0 === null) return
-    const t = Math.min(now - t0, 24)
+    const c = Math.min(now - t0, 38), t = warp(c)
+    let quiet = !voiceOn
     STORY.forEach(([from, , , , text], i) => {
-      if (i <= spoken || t < from) return
+      if (i <= spoken || c < from) return
       spoken = i
-      if (!window.speechSynthesis || !text) return
+      if (!window.speechSynthesis || !text || quiet) return
       const u = new SpeechSynthesisUtterance(text), voice = femaleVoice()
       if (voice) u.voice = voice
-      u.lang = 'en-US'; u.pitch = 1.25; u.rate = 1.08; speechSynthesis.speak(u)
+      u.lang = 'en-US'; u.pitch = 1.25; u.rate = 1.05; speechSynthesis.speak(u)
     })
-    const s = STORY.find(([x, y]) => t >= x && t < y), text = s ? s[2] : ''
+    const s = STORY.find(([x, y]) => c >= x && c < y), text = s ? s[2] : ''
     if (text !== sub) { sub = text; onSub(s ? { a: s[2], b: s[3] } : null) }
     main.root.visible = false
 
@@ -286,16 +302,46 @@ export function createEpisode({ scene, camera, hero: main }) {
     arrow.visible = t > 20.5
     arrow.position.set(-0.6, 1.1 + Math.abs(Math.sin(t * 4)) * 0.15, 2)
 
-    const [from, to, p1, p2, l1, l2] = SHOTS.find((q) => t <= q[1]), k = S(t, from, to)
+    const [from, to, p1, p2, l1, l2] = SHOTS.find((q) => c <= q[1]), k = S(c, from, to)
+    // Jekning buyrug'i, ikkinchi olov va na'ra to'lqini
+    if (c > 13.5 && c < 17) { jack.mouth.visible = true; jack.mouth.scale.y = 0.6 + Math.abs(Math.sin(c * 13)); jack.arms[0].shoulder.rotation.set(-1.6, 0, -0.3); jack.root.position.x += Math.sin(c * 40) * 0.02 }
+    if (c > 16 && c < 19.6) {
+      const reach = S(c, 16, 17.5) * 0.75, die = S(c, 18.7, 19.6)
+      fire.visible = true; white.jaw.rotation.x = 0.65; target.set(-1.5, 1.6, 1)
+      for (let i = 0; i < N; i++) {
+        const k = reach * ((i / N + c * 1.6) % 1), spread = 0.2 + k
+        o.position.copy(mouth).lerp(target, k)
+        o.position.x += Math.sin(i * 12.9) * spread * 0.6; o.position.y += Math.cos(i * 7.3) * spread * 0.6; o.position.z += Math.sin(i * 4.1) * spread * 0.4
+        o.scale.setScalar((1 + k * 2) * (1 - die)); o.updateMatrix(); fire.setMatrixAt(i, o.matrix)
+      }
+      fire.instanceMatrix.needsUpdate = true; fireLight.position.copy(mouth).lerp(target, reach); fireLight.intensity = 25 * (1 - die)
+    }
+    const roar = c > 18.5 && c < 21
+    if (roar) little.jaw.rotation.x = 0.9
+    root.worldToLocal(little.jaw.getWorldPosition(target))
+    waves.forEach((w, i) => {
+      const k = (c - 18.5 - i * 0.3) / 1.3
+      w.visible = k > 0 && k < 1; w.position.copy(target).lerp(mouth, k); w.scale.setScalar(0.4 + k * 4.5); w.material.opacity = 0.8 * (1 - k); w.lookAt(camera.position)
+    })
+    // Jek tiz cho'kib yig'laydi
+    if (c > 26) {
+      const k2 = S(c, 26, 27)
+      jack.root.position.set(2.6, -0.5 * k2, 0); jack.root.rotation.set(0.3 * k2, -0.35, 0)
+      jack.arms.forEach((arm, i) => { arm.shoulder.rotation.set(-1.9 * k2, 0, (i ? -1 : 1) * 0.4); arm.elbow.rotation.x = -1.6 * k2 })
+      jack.mouth.visible = true; jack.mouth.scale.y = 0.6 + Math.abs(Math.sin(c * 9)) * 0.5
+    }
+    court(c, c < 1.2 ? 'idle' : c < 11 ? 'shock' : c < 16 ? 'idle' : c < 21.5 ? 'fear' : c < 28.5 ? 'shock' : 'cheer')
+
     camera.position.set(...p1).lerp(tmp.set(...p2), k)
     const shake = t > 0.3 && t < 1.3 ? (1.3 - t) * 0.25 : t > 13.4 && t < 14.2 ? 0.12 : 0
-    camera.position.x += Math.sin(t * 90) * shake; camera.position.y += Math.cos(t * 77) * shake
+    const boom = [1, 7, 9, 11, 18.6, 23.5].reduce((m, x) => Math.max(m, c >= x && c < x + 0.6 ? (x + 0.6 - c) * 0.3 : 0), 0)
+    camera.position.x += Math.sin(c * 80) * boom + Math.sin(t * 90) * shake; camera.position.y += Math.cos(t * 77) * shake
     camera.position.add(BASE); look.set(...l1).lerp(tmp.set(...l2), k).add(BASE); camera.lookAt(look)
   }
   const a2 = new V(), b2 = new V()
   return {
     update,
-    start: (now, cb) => { window.speechSynthesis?.getVoices(); t0 = now; spoken = -1; sub = ''; onSub = cb; root.visible = true },
+    start: (now, cb, voice = true) => { voiceOn = voice; window.speechSynthesis?.getVoices(); t0 = now; spoken = -1; sub = ''; onSub = cb; root.visible = true },
     stop: () => { window.speechSynthesis?.cancel(); t0 = null; root.visible = false; main.root.visible = true },
     get on() { return t0 !== null },
   }

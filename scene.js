@@ -573,7 +573,7 @@ export function createWorld(host) {
   const film1 = createEpisode({ scene, camera, hero: me }), film2 = createEpisode2({ scene, camera, hero: me })
   let film = film1
   const sound = createCinema()
-  const episode = (v, cb, part = 1) => {
+  const episode = (v, cb, part = 1, audio = true) => {
     if (!v) {
       if (!film.on) return
       film.stop(); sound.stop(); beat.stop(); love.root.visible = true; controls.enabled = true
@@ -587,7 +587,7 @@ export function createWorld(host) {
     window.speechSynthesis?.cancel(); window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '))
     if (film.on) film.stop()
     film = part === 2 ? film2 : film1
-    renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb); sound.play(part)
+    renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb, audio); if (audio) sound.play(part); else sound.stop()
   }
   const act = (id) => {
     const p = hero.position

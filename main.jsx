@@ -42,6 +42,7 @@ function App() {
   const [clean, setClean] = useState(false)
   const [music, setMusic] = useState(false)
   const [sub, setSub] = useState(null)
+  const [filmSound, setFilmSound] = useState(true)
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp
@@ -136,8 +137,12 @@ function App() {
             <Play size={16} />1-qismni boshlash
           </button>
           <button className="glass absolute left-2 top-52 flex h-[42px] items-center gap-2 rounded-full px-4 text-sm font-bold"
-            onClick={() => { stopDance(); setFull(false); setTalk(null); tap.current = 0; setClean(true); fullscreen(); world.current.episode(true, setSub, 2) }}>
+            onClick={() => { stopDance(); setFull(false); setTalk(null); tap.current = 0; setClean(true); fullscreen(); world.current.episode(true, setSub, 2, filmSound) }}>
             <Play size={16} />2-qismni boshlash
+          </button>
+
+          <button onClick={() => setFilmSound(!filmSound)} className="glass absolute left-2 top-64 flex h-[42px] items-center gap-2 rounded-full px-4 text-sm">
+            {filmSound ? <Volume2 size={16} /> : <VolumeX size={16} />}2-qism ovozi
           </button>
 
           {context && (
