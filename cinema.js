@@ -26,10 +26,20 @@ export function createCinema() {
     s.connect(f).connect(g).connect(bus); s.start(at)
   }
   const stop = () => { if (bus) bus.disconnect(); bus = null }
-  const play = () => {
+  const play = (part = 1) => {
     unlock(); stop()
     bus = ctx.createGain(); bus.gain.value = 0.35; bus.connect(out)
     const t = ctx.currentTime + 0.05
+    if (part === 2) {
+      noise(t, 1.6, 0.8, 1200, 'lowpass', 0.01)
+      noise(t + 0.3, 1.4, 1, 350, 'lowpass', 0.005); tone(t + 0.3, 160, 30, 1.2, 1)
+      for (let s = 0; s < 16; s += 0.5) tone(t + s, 130, 45, 0.22, 0.45)
+      for (const s of [4.5, 6, 8]) { noise(t + s, 0.2, 0.9, 2000, 'highpass', 0.005); noise(t + s, 1.3, 0.8, 250) }
+      tone(t + 8, 200, 60, 1.6, 0.7, 'sawtooth', 0.2)
+      tone(t + 11, 220, 900, 2.6, 0.4, 'sawtooth', 0.3); noise(t + 11, 2.7, 0.5, 2500, 'bandpass', 0.3); tone(t + 13.6, 150, 30, 1, 1)
+      ;[523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(t + 16.2 + i * 0.9, f, f, 1.3, 0.2, 'triangle'))
+      return
+    }
     noise(t, 26.5, 0.12, 500, 'lowpass', 2) // shamol
     for (let s = 0; s < 26; s += 3.5) { tone(t + s, 110, 108, 3.6, 0.16, 'sawtooth', 1); tone(t + s, 164.8, 164, 3.6, 0.1, 'sawtooth', 1) }
     for (let s = 0; s < 23; s += 0.75) tone(t + s, 130, 45, 0.3, s < 13 ? 0.35 : 0.55)

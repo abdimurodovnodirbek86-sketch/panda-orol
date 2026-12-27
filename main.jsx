@@ -135,6 +135,10 @@ function App() {
             onClick={() => { stopDance(); setFull(false); setTalk(null); tap.current = 0; setClean(true); fullscreen(); world.current.episode(true, setSub) }}>
             <Play size={16} />1-qismni boshlash
           </button>
+          <button className="glass absolute left-2 top-52 flex h-[42px] items-center gap-2 rounded-full px-4 text-sm font-bold"
+            onClick={() => { stopDance(); setFull(false); setTalk(null); tap.current = 0; setClean(true); fullscreen(); world.current.episode(true, setSub, 2) }}>
+            <Play size={16} />2-qismni boshlash
+          </button>
 
           {context && (
             <button onClick={use} className="glass absolute bottom-52 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-2 text-sm">{context}</button>
@@ -156,8 +160,8 @@ function App() {
       )}
 
       {clean && sub && (
-        <div key={sub.a} className="film pointer-events-none absolute inset-x-6 bottom-[22%] text-center text-white">
-          <p className="font-serif text-xl italic">{sub.a}</p>
+        <div key={sub.a} className="film pointer-events-none absolute inset-x-6 bottom-[30%] text-center text-white">
+          <p className="text-2xl font-extrabold leading-tight">{sub.a}</p>
           {sub.b && <p className="mt-3 text-lg font-bold text-amber-200">{sub.b}</p>}
         </div>
       )}

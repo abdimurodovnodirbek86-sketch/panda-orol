@@ -12,6 +12,7 @@ import { createHero } from './hero.js'
 import { createShow } from './show.js'
 import { createEpisode } from './dragon.js'
 import { createCinema } from './cinema.js'
+import { createEpisode as createEpisode2 } from './dragon2.js'
 const V = THREE.Vector3
 const rnd = (a, b) => a + Math.random() * (b - a)
 const smooth = THREE.MathUtils.smoothstep
@@ -569,9 +570,10 @@ export function createWorld(host) {
     director.start(); renderer.compile(scene, camera)
   }
   const kid = panda(false); kid.root.visible = false
-  const film = createEpisode({ scene, camera, hero: me })
+  const film1 = createEpisode({ scene, camera, hero: me }), film2 = createEpisode2({ scene, camera, hero: me })
+  let film = film1
   const sound = createCinema()
-  const episode = (v, cb) => {
+  const episode = (v, cb, part = 1) => {
     if (!v) {
       if (!film.on) return
       film.stop(); sound.stop(); beat.stop(); love.root.visible = true; controls.enabled = true
@@ -583,7 +585,9 @@ export function createWorld(host) {
     teleport(0, 0, -1); controls.enabled = false; love.root.visible = false; setNight(true)
     if (beat.on) beat.stop()
     window.speechSynthesis?.cancel(); window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '))
-    renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb); sound.play()
+    if (film.on) film.stop()
+    film = part === 2 ? film2 : film1
+    renderer.compile(scene, camera); film.start(clock.getElapsedTime(), cb); sound.play(part)
   }
   const act = (id) => {
     const p = hero.position
